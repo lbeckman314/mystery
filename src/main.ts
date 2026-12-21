@@ -69,15 +69,47 @@ function initTheater(root: HTMLElement, film: Film): () => void {
   // ---------- status line (loading, errors) ----------
   function showStatus(text: string | null) {
     status.hidden = !text;
-    if (text) status.textContent = text;
+    if (text) $<HTMLElement>("[data-status-text]").textContent = text;
   }
 
+  // ---------- house lights ----------
+  // Up in the lobby, down for the feature, halfway when paused.
+  const setHouse = (level: "up" | "half" | "dim") =>
+    (document.documentElement.dataset.house = level);
+
   // ---------- lobby ----------
+  // The countdown leader runs over the film's own black opening, so the
+  // film itself starts straight away, inside the click, which browsers
+  // need before they'll play sound.
+  const leader = $<HTMLElement>("[data-leader]");
+  const leaderNum = $<HTMLElement>("[data-leader-num]");
+  let leaderTimers: number[] = [];
+  function stopLeader() {
+    leaderTimers.forEach((timer) => window.clearTimeout(timer));
+    leaderTimers = [];
+    leader.hidden = true;
+  }
+  function runLeader() {
+    if (reducedMotion()) return;
+    const steps = ["3", "2", "1"];
+    // Wait for the curtains to part, then count down a second a beat.
+    const begin = 900;
+    leaderTimers = steps.map((n, i) =>
+      window.setTimeout(() => {
+        leader.hidden = false;
+        leaderNum.textContent = n;
+      }, begin + i * 1000),
+    );
+    leaderTimers.push(
+      window.setTimeout(() => (leader.hidden = true), begin + steps.length * 1000),
+    );
+  }
+
   function start() {
     root.dataset.state = "show";
-    // Play straight away, inside the click, so the browser allows sound.
-    // The film opens on black, which covers the curtains opening.
+    setHouse("dim");
     session.dispatch({ type: "play", position: video.currentTime });
+    if (video.currentTime < 5) runLeader();
   }
 
   // ---------- transport ----------
@@ -90,6 +122,7 @@ function initTheater(root: HTMLElement, film: Film): () => void {
     });
   };
   const seekTo = (position: number) => {
+    stopLeader();
     const end = Number.isFinite(video.duration) ? video.duration : Infinity;
     session.dispatch({
       type: "seek",
@@ -103,6 +136,7 @@ function initTheater(root: HTMLElement, film: Film): () => void {
       state.playing ? "Pause" : "Play",
     );
     if (state.playing) showStatus(null);
+    if (root.dataset.state === "show") setHouse(state.playing ? "dim" : "half");
   });
 
   const onMeta = () => {
@@ -128,10 +162,49 @@ function initTheater(root: HTMLElement, film: Film): () => void {
     scrubbing = false;
     seekTo(Number(seek.value));
   });
+
+  // Hovering the seek bar shows the time there, and any riff close by.
+  const seekBox = $<HTMLElement>(".seek");
+  const tip = $<HTMLElement>("[data-seek-tip]");
+  seekBox.addEventListener("pointermove", (event) => {
+    if (!Number.isFinite(video.duration)) return;
+    const box = seekBox.getBoundingClientRect();
+    const frac = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+    const t = frac * video.duration;
+    const near = (8 / box.width) * video.duration; // within 8px
+    const riff = allRiffs().find((r) => Math.abs(r.t - t) <= near);
+    $<HTMLElement>("[data-tip-time]").textContent = formatTime(riff?.t ?? t);
+    $<HTMLElement>("[data-tip-riff]").textContent = riff
+      ? `${riff.who[0].toUpperCase()}${riff.who.slice(1)}: ${riff.text}`
+      : "";
+    // Keep the tip inside the bar.
+    tip.hidden = false;
+    const half = tip.offsetWidth / 2;
+    const x = Math.min(
+      box.width - half,
+      Math.max(half, event.clientX - box.left),
+    );
+    tip.style.setProperty("--tip-x", `${x}px`);
+  });
+  seekBox.addEventListener("pointerleave", () => (tip.hidden = true));
+
+  const onProgress = () => {
+    const { buffered } = video;
+    if (!buffered.length || !video.duration) return;
+    // The buffered range around the playhead.
+    for (let i = 0; i < buffered.length; i++) {
+      if (buffered.start(i) <= video.currentTime + 1) {
+        const pct = (buffered.end(i) / video.duration) * 100;
+        seekBox.style.setProperty("--buffered", `${pct}%`);
+      }
+    }
+  };
+  video.addEventListener("progress", onProgress);
   volume.addEventListener("input", () => {
     video.volume = Number(volume.value);
     video.muted = video.volume === 0;
     root.dataset.muted = String(video.muted);
+    volume.style.setProperty("--vol", `${video.volume * 100}%`);
   });
 
   // ---------- riffs ----------
@@ -282,7 +355,7 @@ function initTheater(root: HTMLElement, film: Film): () => void {
       seek.value = String(t);
       timeEl.textContent = formatTime(t);
       const pct = video.duration ? (t / video.duration) * 100 : 0;
-      seek.style.setProperty("--progress", `${pct}%`);
+      seekBox.style.setProperty("--progress", `${pct}%`);
     }
     updateRiffs(root.dataset.state === "show" ? t : -1);
     if (
@@ -345,6 +418,7 @@ function initTheater(root: HTMLElement, film: Film): () => void {
       video.muted = !video.muted;
       if (!video.muted && video.volume === 0) video.volume = 1;
       volume.value = video.muted ? "0" : String(video.volume);
+      volume.style.setProperty("--vol", `${Number(volume.value) * 100}%`);
       root.dataset.muted = String(video.muted);
     },
     riffs: () => {
@@ -367,6 +441,14 @@ function initTheater(root: HTMLElement, film: Film): () => void {
       saveMine();
     },
     fullscreen: toggleFullscreen,
+    about: () => {
+      if (session.getState().playing) {
+        session.dispatch({ type: "pause", position: video.currentTime });
+      }
+      if (document.fullscreenElement) document.exitFullscreen();
+      root.classList.remove("theater--max");
+      document.getElementById("about")?.scrollIntoView();
+    },
   };
   root.addEventListener("click", (event) => {
     const button = (event.target as Element).closest<HTMLElement>(
@@ -410,6 +492,8 @@ function initTheater(root: HTMLElement, film: Film): () => void {
   if (video.readyState >= 1) onMeta();
   return () => {
     cancelAnimationFrame(frame);
+    stopLeader();
+    video.removeEventListener("progress", onProgress);
     window.clearInterval(fidget);
     window.clearTimeout(idleTimer);
     document.removeEventListener("keydown", onKey);

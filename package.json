@@ -11,5 +11,8 @@
   "devDependencies": {
     "typescript": "^5.9.3",
     "vite": "^7.0.0"
+  },
+  "dependencies": {
+    "@fontsource/limelight": "^5.3.1"
   }
 }
