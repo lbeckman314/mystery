@@ -1,22 +1,9 @@
-// Who's in the audience. Everyone is a shape: the three regulars who riff
-// on the film, and you. (In a watch party, each guest gets a shape too.)
-// A member's shape morphs to its `talk` shape and back while it speaks.
-import { SPEAKERS, type Speaker } from "./films";
+// Your shape. Everyone in the audience is just a shape and a colour: no
+// names, no initials. Yours is picked at random the first time you come, and
+// kept in this browser unless you ask for a new one every visit.
 import type { ShapeName } from "./shapes";
 
-export type SeatId = Speaker | "you";
-
-export type Member = {
-  id: SeatId;
-  name: string;
-  blurb: string;
-  shape: ShapeName;
-  talk: ShapeName;
-  /** Which seat colour (1–4) from theme.css. */
-  seat: 1 | 2 | 3 | 4;
-};
-
-/** Shapes you can pick for yourself, in the order clicking cycles them. */
+/** Shapes you can be, in the order clicking your seat cycles them. */
 export const YOUR_SHAPES: ShapeName[] = [
   "heart",
   "clover4",
@@ -36,52 +23,62 @@ export const YOUR_SHAPES: ShapeName[] = [
   "boom",
 ];
 
-const TALK: Partial<Record<ShapeName, ShapeName>> = {
+/** What a shape morphs into for a moment when it reacts. */
+const POP: Partial<Record<ShapeName, ShapeName>> = {
   heart: "puffy",
   clover4: "clover8",
   clover8: "flower",
   cookie6: "cookie12",
+  cookie12: "flower",
   puffy: "cookie9",
   pixelCircle: "circle",
   boom: "burst",
   triangle: "pentagon",
   pentagon: "cookie6",
+  sunny: "verySunny",
+  square: "cookie4",
 };
+export const popShape = (shape: ShapeName): ShapeName =>
+  POP[shape] ?? "softBurst";
 
-const YOUR_SHAPE_KEY = "mystery:shape";
+/** How many shape colours theme.css defines (--seat-1 … --seat-6). */
+export const COLOURS = 6;
+/** Your colour follows your shape, so the two change together. */
+export const colourFor = (shape: ShapeName) =>
+  (Math.max(0, YOUR_SHAPES.indexOf(shape)) % COLOURS) + 1;
 
-export function yourShape(): ShapeName {
-  const saved = localStorage.getItem(YOUR_SHAPE_KEY) as ShapeName | null;
-  if (saved && YOUR_SHAPES.includes(saved)) return saved;
-  const pick = YOUR_SHAPES[Math.floor(Math.random() * YOUR_SHAPES.length)];
-  localStorage.setItem(YOUR_SHAPE_KEY, pick);
-  return pick;
+const SHAPE_KEY = "mystery:shape";
+const FRESH_KEY = "mystery:fresh-shape";
+
+export const freshEachVisit = () => localStorage.getItem(FRESH_KEY) === "true";
+
+/** Choose between a new shape every visit and keeping the one you have. */
+export function setFreshEachVisit(on: boolean, current: ShapeName) {
+  if (on) {
+    localStorage.setItem(FRESH_KEY, "true");
+    localStorage.removeItem(SHAPE_KEY);
+  } else {
+    localStorage.removeItem(FRESH_KEY);
+    localStorage.setItem(SHAPE_KEY, current);
+  }
 }
 
-/** Move you on to the next shape, and remember it. */
+const random = () =>
+  YOUR_SHAPES[Math.floor(Math.random() * YOUR_SHAPES.length)];
+
+export function yourShape(): ShapeName {
+  if (freshEachVisit()) return random();
+  const saved = localStorage.getItem(SHAPE_KEY) as ShapeName | null;
+  if (saved && YOUR_SHAPES.includes(saved)) return saved;
+  const shape = random();
+  localStorage.setItem(SHAPE_KEY, shape);
+  return shape;
+}
+
+/** The shape after `current`, remembered unless you're fresh every visit. */
 export function nextYourShape(current: ShapeName): ShapeName {
   const i = YOUR_SHAPES.indexOf(current);
   const next = YOUR_SHAPES[(i + 1) % YOUR_SHAPES.length];
-  localStorage.setItem(YOUR_SHAPE_KEY, next);
+  if (!freshEachVisit()) localStorage.setItem(SHAPE_KEY, next);
   return next;
-}
-
-export const talkShape = (shape: ShapeName): ShapeName =>
-  TALK[shape] ?? "softBurst";
-
-export function audience(): Member[] {
-  const you = yourShape();
-  return [
-    { id: "ada", ...SPEAKERS.ada, shape: "sunny", talk: "verySunny", seat: 2 },
-    { id: "mort", ...SPEAKERS.mort, shape: "square", talk: "cookie4", seat: 3 },
-    { id: "pip", ...SPEAKERS.pip, shape: "cookie12", talk: "flower", seat: 4 },
-    {
-      id: "you",
-      name: "You",
-      blurb: "That's you. Click your shape to change it.",
-      shape: you,
-      talk: talkShape(you),
-      seat: 1,
-    },
-  ];
 }

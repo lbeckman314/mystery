@@ -163,31 +163,46 @@ html[data-house="dim"] .info {
   font-size: 14px;
 }
 
-.members {
-  display: grid;
-  gap: 12px;
-  margin: 0 0 16px;
-  padding: 0;
-  list-style: none;
-}
-.members li {
-  display: grid;
-  grid-template-columns: 40px 1fr;
-  gap: 0 12px;
+.you {
+  display: flex;
   align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
 }
-.members svg {
-  grid-row: span 2;
-  width: 40px;
-  height: 40px;
+.you-shape {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform 0.5s var(--spring);
+}
+.you-shape:hover {
+  transform: rotate(14deg) scale(1.06);
+}
+.you-shape svg {
+  width: 100%;
+  height: 100%;
   fill: var(--seat);
 }
-.members strong {
+.you strong {
+  display: block;
   color: var(--md-sys-color-on-surface);
   font-weight: 600;
 }
-.members span {
+.you span {
   font-size: 14px;
+}
+.fresh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  color: var(--md-sys-color-on-surface);
+  font-size: 14px;
+  cursor: pointer;
 }
 
 .keys {

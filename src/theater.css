@@ -29,9 +29,6 @@
     --transport-h: 92px;
     --seat-size: 34px;
   }
-  .seat-name {
-    display: none;
-  }
 }
 
 /* ---------- stage ---------- */
@@ -161,21 +158,22 @@
   top: -14%;
   right: -8%;
   width: 46%;
-  fill: var(--md-sys-color-primary-container);
+  fill: var(--poster-plum);
   animation: spin 60s linear infinite;
 }
 .lobby-shapes svg:nth-child(2) {
   bottom: -18%;
   left: -10%;
   width: 40%;
-  fill: var(--md-sys-color-tertiary-container);
+  fill: var(--poster-coral);
+  opacity: 0.85;
   animation: spin 80s linear infinite reverse;
 }
 .lobby-shapes svg:nth-child(3) {
   top: 12%;
   left: 8%;
   width: 11%;
-  fill: var(--md-sys-color-secondary-container);
+  fill: var(--poster-purple);
   animation: spin 40s linear infinite;
 }
 .lobby-text {
@@ -288,7 +286,7 @@
     transform 0.5s var(--spring);
   pointer-events: none;
 }
-[data-state="show"][data-playing="false"]:not([data-writing]) .paused {
+[data-state="show"][data-playing="false"] .paused {
   opacity: 1;
   transform: translate(-50%, -50%) scale(1) rotate(0);
   pointer-events: auto;
@@ -341,39 +339,36 @@
   background: color-mix(in srgb, var(--md-sys-color-surface) 75%, transparent);
 }
 
-/* ---------- the audience ---------- */
+/* ---------- the audience: shapes, nothing else ---------- */
 .audience {
   display: flex;
   justify-content: center;
-  align-items: flex-start;
-  gap: clamp(16px, 4vw, 48px);
-  height: var(--audience-h);
-  padding-top: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px clamp(14px, 3.4vw, 40px);
+  min-height: var(--audience-h);
+  padding: 10px 0;
 }
 .seat {
   --seat: var(--seat-1);
   --seat-strong: var(--seat-1-strong);
   --on-seat: var(--on-seat-1);
+  position: relative;
   display: grid;
-  justify-items: center;
-  gap: 6px;
+  place-items: center;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--md-sys-color-on-surface-variant);
-  font: 500 13px var(--font);
-  letter-spacing: 0.02em;
-}
-button.seat {
   cursor: pointer;
 }
 .seat-avatar {
   position: relative;
-  display: grid;
-  place-items: center;
+  display: block;
   width: var(--seat-size);
   height: var(--seat-size);
-  transition: transform 0.5s var(--spring);
+  transition:
+    transform 0.5s var(--spring),
+    opacity 0.3s var(--ease);
 }
 .seat-avatar svg {
   position: absolute;
@@ -383,205 +378,83 @@ button.seat {
   fill: var(--seat);
   transition: fill 0.3s var(--ease);
 }
-.seat-initial {
-  position: relative;
-  color: var(--on-seat);
-  font-size: calc(var(--seat-size) * 0.36);
-  font-weight: 750;
-  font-stretch: 115%;
+/* You: a ring of your own colour under your shape. */
+.seat--me::after {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--seat);
+  transform: translateX(-50%);
 }
-.seat.talking .seat-avatar {
-  transform: scale(1.14);
+.seat.reacting .seat-avatar {
+  animation: hop 0.42s var(--spring);
 }
-.seat.talking .seat-avatar svg {
+.seat.reacting .seat-avatar svg {
   fill: var(--seat-strong);
-  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--seat) 55%, transparent));
-}
-.seat.talking .seat-name {
-  color: var(--md-sys-color-on-surface);
-}
-.seat.chuckle .seat-avatar {
-  animation: chuckle 0.14s ease-in-out 6 alternate;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--seat) 60%, transparent));
 }
 .seat.fidget .seat-avatar {
   transform: rotate(-12deg);
 }
-button.seat:hover .seat-avatar {
+.seat:hover .seat-avatar {
   transform: rotate(14deg) scale(1.06);
 }
-button.seat:focus-visible {
+/* Muted: faded, and a little slashed circle. */
+.seat.muted .seat-avatar {
+  opacity: 0.28;
+  transform: scale(0.86);
+}
+.seat.muted::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: 60%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--md-sys-color-on-surface-variant);
+  transform: rotate(-45deg);
+}
+.seat:focus-visible {
   outline: none;
 }
-button.seat:focus-visible .seat-avatar {
+.seat:focus-visible .seat-avatar {
   outline: 3px solid var(--md-sys-color-secondary);
   outline-offset: 4px;
   border-radius: 50%;
 }
-@keyframes chuckle {
-  from {
-    transform: translateY(0) rotate(-4deg);
+@keyframes hop {
+  0% {
+    transform: translateY(0) scale(1);
   }
-  to {
-    transform: translateY(-12%) rotate(4deg);
+  40% {
+    transform: translateY(-22%) scale(1.15);
+  }
+  100% {
+    transform: translateY(0) scale(1);
   }
 }
 
-/* ---------- speech bubbles, above whoever's talking ---------- */
-.bubbles {
+/* ---------- floating reactions ---------- */
+.floats {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: 6;
   pointer-events: none;
 }
-.bubble {
+.float {
   position: absolute;
-  left: var(--x, 50%);
-  bottom: var(--y, 0);
-  width: max-content;
-  max-width: min(340px, 46%);
-  padding: 10px 16px 12px;
-  border-radius: 20px;
-  background: var(--md-sys-color-surface-container-highest);
-  color: var(--md-sys-color-on-surface);
-  font-size: clamp(13px, 1.5vw, 17px);
-  line-height: 1.35;
-  box-shadow:
-    0 2px 6px rgba(0, 0, 0, 0.3),
-    0 8px 24px rgba(0, 0, 0, 0.35);
+  font-size: clamp(22px, 2.6vw, 34px);
+  line-height: 1;
   opacity: 0;
-  transform: translateX(-50%) translateY(8px) scale(0.6);
-  transform-origin: var(--tail-x, 50%) 100%;
-  transition:
-    opacity 0.15s var(--ease),
-    transform 0.45s var(--spring);
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+  will-change: transform, opacity;
 }
-.bubble::after {
-  content: "";
-  position: absolute;
-  left: var(--tail-x, 50%);
-  top: 100%;
-  width: 14px;
-  height: 14px;
-  border-radius: 0 0 4px 0;
-  background: inherit;
-  transform: translate(-50%, -55%) rotate(45deg);
-}
-.bubble.show {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0) scale(1);
-}
-.bubble-name {
-  display: block;
-  margin-bottom: 2px;
-  color: var(--seat);
-  font-size: 0.8em;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-.bubble--mine {
-  outline: 2px solid var(--seat);
-}
-
-/* ---------- riff writer, over the bottom of the picture ---------- */
-.writer {
-  position: absolute;
-  inset: auto 12px 12px;
-  z-index: 6;
-  padding: 14px 16px 6px 20px;
-  border-radius: var(--shape-xl);
-  background: var(--md-sys-color-surface-container-high);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-  cursor: default;
-  user-select: auto;
-  animation: rise 0.45s var(--spring);
-}
-.writer[hidden] {
-  display: none;
-}
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.97);
-  }
-}
-.writer-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-.writer-head p {
-  margin: 0;
-  color: var(--md-sys-color-on-surface-variant);
-  font-size: 14px;
-}
-.writer-head strong {
-  color: var(--md-sys-color-primary);
-  font-variant-numeric: tabular-nums;
-}
-.who {
-  display: flex;
-  gap: 6px;
-}
-.who button {
-  --seat: var(--seat-1);
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  padding: 4px;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  cursor: pointer;
-  transition: transform 0.4s var(--spring);
-}
-.who button svg {
-  width: 100%;
-  height: 100%;
-  fill: var(--seat);
-  opacity: 0.45;
-  transition: opacity 0.2s;
-}
-.who button[aria-checked="true"] {
-  outline: 2px solid var(--seat);
-  outline-offset: 0;
-  transform: scale(1.08);
-}
-.who button[aria-checked="true"] svg {
-  opacity: 1;
-}
-.who button:focus-visible {
-  outline: 3px solid var(--md-sys-color-secondary);
-}
-.writer-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.writer-row md-outlined-text-field {
-  flex: 1;
-  min-width: 0;
-}
-.writer-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 4px;
-  margin: 4px 0 0;
-  color: var(--md-sys-color-on-surface-variant);
-  font-size: 13px;
-}
-@container (max-width: 520px) {
-  .writer {
-    inset: auto 6px 6px;
-    padding: 10px 10px 4px 12px;
-  }
-  .writer-row md-filled-button,
-  .writer-row md-text-button {
-    display: none;
-  }
+.float--mine {
+  font-size: clamp(26px, 3.1vw, 40px);
 }
 
 /* ---------- transport: an M3 expressive seek slider, then buttons ---------- */
@@ -635,30 +508,6 @@ button.seat:focus-visible .seat-avatar {
     var(--md-sys-color-secondary-container)
   );
 }
-.seek-ticks {
-  left: 0;
-  right: 0;
-  height: 14px !important;
-}
-.seek-ticks .tick {
-  position: absolute;
-  top: 50%;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--md-sys-color-on-secondary-container);
-  opacity: 0.7;
-  transform: translate(-50%, -50%);
-}
-.seek-ticks .tick.past {
-  background: var(--md-sys-color-on-primary);
-}
-.seek-ticks .tick--mine {
-  width: 6px;
-  height: 6px;
-  background: var(--md-sys-color-tertiary);
-  opacity: 1;
-}
 .seek-handle {
   left: var(--progress);
   width: 4px;
@@ -707,15 +556,6 @@ button.seat:focus-visible .seat-avatar {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.seek-tip-riff {
-  display: block;
-  max-width: 280px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.seek-tip-riff:empty {
-  display: none;
-}
 
 .bar {
   display: flex;
@@ -728,6 +568,53 @@ button.seat:focus-visible .seat-avatar {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+/* The reaction buttons: a pill of emoji, like a live stream's. */
+.reactions {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--shape-full, 999px);
+  background: var(--md-sys-color-surface-container-high);
+}
+.react {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    transform 0.35s var(--spring),
+    background-color 0.2s var(--ease);
+}
+.react:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  transform: scale(1.15);
+}
+.react:active {
+  transform: scale(0.88);
+}
+.react:focus-visible {
+  outline: 3px solid var(--md-sys-color-secondary);
+  outline-offset: -3px;
+}
+/* Pressed too fast: a little shake no. */
+.reactions.cooldown {
+  animation: nope 0.3s var(--ease);
+}
+@keyframes nope {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
 }
 .bar md-chip-set {
   margin-right: 4px;
@@ -754,9 +641,17 @@ button.seat:focus-visible .seat-avatar {
 .theater:not([data-muted="true"]) .i-mute {
   display: none;
 }
-@container (max-width: 700px) {
+@container (max-width: 760px) {
   .volume {
     display: none;
+  }
+}
+/* Narrow: the reactions get a row of their own. */
+@container (max-width: 600px) {
+  .reactions {
+    order: 3;
+    justify-content: space-between;
+    width: 100%;
   }
 }
 @container (max-width: 440px) {
@@ -798,8 +693,6 @@ button.seat:focus-visible .seat-avatar {
   }
 }
 
-/* The writer owns the bottom of the picture: keep bubbles out of its way. */
-.theater[data-writing] .bubbles { opacity: 0; pointer-events: none; }
 
 /* A very small picture (a phone on its side): just the title and the button. */
 @container (max-width: 300px) {

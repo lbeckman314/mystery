@@ -1,35 +1,38 @@
 // The theater page: wires the markup in index.html to a film from films.ts.
-// Playback goes through a Session (see playback.ts) so a watch party can
-// replace the solo session later. The audience are shapes (see audience.ts
-// and shapes.ts) that morph while they talk.
+// Playback goes through a Session (see playback.ts) and the other guests
+// through a Room (see room.ts), so a watch party can replace both of the
+// solo versions later. Everyone in the audience is a shape (shapes.ts), and
+// all anyone can do is react with emoji.
 import "@material/web/button/filled-button.js";
-import "@material/web/button/filled-tonal-button.js";
-import "@material/web/button/text-button.js";
 import "@material/web/chips/chip-set.js";
 import "@material/web/chips/filter-chip.js";
 import "@material/web/icon/icon.js";
 import "@material/web/iconbutton/filled-icon-button.js";
 import "@material/web/iconbutton/icon-button.js";
 import "@material/web/slider/slider.js";
-import "@material/web/textfield/outlined-text-field.js";
+import "@material/web/switch/switch.js";
 import type { MdFilterChip } from "@material/web/chips/filter-chip.js";
 import type { MdSlider } from "@material/web/slider/slider.js";
-import type { MdOutlinedTextField } from "@material/web/textfield/outlined-text-field.js";
+import type { MdSwitch } from "@material/web/switch/switch.js";
 
 import "./page.css";
 import "./theater.css";
 import {
-  audience,
+  freshEachVisit,
   nextYourShape,
-  talkShape,
-  type Member,
-  type SeatId,
+  popShape,
+  setFreshEachVisit,
 } from "./audience";
-import { FILMS, riffDuration, type Film, type Riff } from "./films";
+import { FILMS, type Film } from "./films";
 import { LocalSession, attachVideo } from "./playback";
+import {
+  LocalRoom,
+  REACTIONS,
+  type Guest,
+  type Reaction,
+  type Room,
+} from "./room";
 import { ShapeView, shapeSvg, SHAPE_NAMES, type ShapeName } from "./shapes";
-
-type MyRiff = Omit<Riff, "who"> & { who: SeatId; mine?: boolean };
 
 const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -45,11 +48,11 @@ const formatTime = (seconds: number) => {
 
 const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
-/** Point a member's colour custom properties at their seat colour. */
-const seatColours = (el: HTMLElement, member: Member) => {
-  el.style.setProperty("--seat", `var(--seat-${member.seat})`);
-  el.style.setProperty("--seat-strong", `var(--seat-${member.seat}-strong)`);
-  el.style.setProperty("--on-seat", `var(--on-seat-${member.seat})`);
+/** Point an element's colour custom properties at a shape colour. */
+const seatColours = (el: HTMLElement, colour: number) => {
+  el.style.setProperty("--seat", `var(--seat-${colour})`);
+  el.style.setProperty("--seat-strong", `var(--seat-${colour}-strong)`);
+  el.style.setProperty("--on-seat", `var(--on-seat-${colour})`);
 };
 
 function initTheater(root: HTMLElement, film: Film): () => void {
@@ -63,11 +66,9 @@ function initTheater(root: HTMLElement, film: Film): () => void {
   const volume = $<MdSlider>("[data-volume]");
   const timeEl = $<HTMLElement>("[data-time]");
   const durationEl = $<HTMLElement>("[data-duration]");
-  const ticks = $<HTMLElement>("[data-ticks]");
   const status = $<HTMLElement>("[data-status]");
   const grain = $<HTMLCanvasElement>(".fx-grain");
   const dust = $<HTMLElement>(".fx-dust");
-  const writer = $<HTMLFormElement>("[data-writer]");
   const timers: number[] = [];
 
   video.src = film.src;
@@ -77,19 +78,6 @@ function initTheater(root: HTMLElement, film: Film): () => void {
     `${film.year} · ${film.director} · ${film.runtime}`;
   $<HTMLElement>("[data-film-blurb]").textContent = film.blurb;
 
-  const storageKey = `theater:riffs:${film.id}`;
-  const loadMine = (): MyRiff[] => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
-      return Array.isArray(saved)
-        ? saved.map((r: MyRiff) => ({ ...r, mine: true }))
-        : [];
-    } catch {
-      return [];
-    }
-  };
-  let mine = loadMine();
-  let showRiffs = true;
   let showEffects = false;
 
   const session = new LocalSession();
@@ -242,7 +230,6 @@ function initTheater(root: HTMLElement, film: Film): () => void {
         (video.videoWidth / video.videoHeight).toFixed(4),
       );
     }
-    renderTicks();
   };
   const onWaiting = () => showStatus("Loading the film…");
   const onPlaying = () => showStatus(null);
@@ -275,7 +262,7 @@ function initTheater(root: HTMLElement, film: Film): () => void {
     seekTo(Number(seek.value));
   });
 
-  // Hovering the seek bar shows the time there, and any riff close by.
+  // Hovering the seek bar shows the time there.
   const tip = $<HTMLElement>("[data-seek-tip]");
   seekBox.addEventListener("pointermove", (event) => {
     if (!Number.isFinite(video.duration)) return;
@@ -284,13 +271,9 @@ function initTheater(root: HTMLElement, film: Film): () => void {
       1,
       Math.max(0, (event.clientX - box.left) / box.width),
     );
-    const t = frac * video.duration;
-    const near = (8 / box.width) * video.duration; // within 8px
-    const riff = allRiffs().find((r) => Math.abs(r.t - t) <= near);
-    $<HTMLElement>("[data-tip-time]").textContent = formatTime(riff?.t ?? t);
-    $<HTMLElement>("[data-tip-riff]").textContent = riff
-      ? `${memberById.get(riff.who)?.name ?? riff.who}: ${riff.text}`
-      : "";
+    $<HTMLElement>("[data-tip-time]").textContent = formatTime(
+      frac * video.duration,
+    );
     tip.hidden = false;
     const half = tip.offsetWidth / 2;
     const x = Math.min(
@@ -318,293 +301,194 @@ function initTheater(root: HTMLElement, film: Film): () => void {
     root.dataset.muted = String(video.muted);
   });
 
-  // ---------- the audience ----------
+  // ---------- the audience: shapes, and nothing else ----------
+  const room: Room = new LocalRoom(film, () => ({
+    t: video.currentTime,
+    playing: session.getState().playing && root.dataset.state === "show",
+  }));
   type Seat = {
-    member: Member;
-    el: HTMLElement;
+    guest: Guest;
+    el: HTMLButtonElement;
     view: ShapeView;
-    bubble: HTMLElement;
-    talkTimer: number;
+    popTimer: number;
   };
-  const members = audience();
-  const memberById = new Map(members.map((m) => [m.id, m]));
-  const seats = new Map<SeatId, Seat>();
+  const seats = new Map<string, Seat>();
+  const muted = new Set<string>();
   const audienceRow = $<HTMLElement>("[data-audience]");
-  const bubbleLayer = $<HTMLElement>("[data-bubbles]");
+  const floats = $<HTMLElement>("[data-floats]");
 
-  for (const member of members) {
-    const isYou = member.id === "you";
-    const el = document.createElement(isYou ? "button" : "div");
-    el.className = "seat";
-    el.dataset.seat = member.id;
-    if (isYou) {
-      (el as HTMLButtonElement).type = "button";
-      el.title = "Change your shape";
-      el.setAttribute("aria-label", "You: change your shape");
+  function labelSeat(seat: Seat) {
+    const { el, guest } = seat;
+    if (guest.me) {
+      el.setAttribute("aria-label", "You. Change your shape");
+      el.title = "That's you. Click for a new shape";
+      return;
     }
-    seatColours(el, member);
-    const avatar = document.createElement("span");
-    avatar.className = "seat-avatar";
-    const { svg, view } = shapeSvg(member.shape);
-    const initial = document.createElement("span");
-    initial.className = "seat-initial";
-    initial.textContent = member.name[0];
-    avatar.append(svg, initial);
-    const name = document.createElement("span");
-    name.className = "seat-name";
-    name.textContent = member.name;
-    el.append(avatar, name);
-    audienceRow.append(el);
-
-    const bubble = document.createElement("div");
-    bubble.className = "bubble";
-    seatColours(bubble, member);
-    bubble.innerHTML =
-      '<span class="bubble-name"></span><span class="bubble-text"></span>';
-    bubble.querySelector(".bubble-name")!.textContent = member.name;
-    bubbleLayer.append(bubble);
-
-    seats.set(member.id, { member, el, view, bubble, talkTimer: 0 });
+    const isMuted = muted.has(guest.id);
+    el.setAttribute("aria-pressed", String(isMuted));
+    el.setAttribute("aria-label", "Mute this guest's reactions");
+    el.title = isMuted ? "Muted. Click to unmute" : "Click to mute";
+    el.classList.toggle("muted", isMuted);
   }
 
-  // Clicking your own shape gives you the next one.
-  const you = seats.get("you")!;
-  you.el.addEventListener("click", () => {
-    you.member.shape = nextYourShape(you.member.shape);
-    you.member.talk = talkShape(you.member.shape);
-    you.view.morphTo(you.member.shape, 600);
-    renderShapeEverywhere("you");
-  });
+  function renderSeats(guests: Guest[]) {
+    const ids = new Set(guests.map((g) => g.id));
+    for (const [id, seat] of seats) {
+      if (ids.has(id)) continue;
+      window.clearTimeout(seat.popTimer);
+      seat.el.remove();
+      seats.delete(id);
+      muted.delete(id);
+    }
+    for (const guest of guests) {
+      let seat = seats.get(guest.id);
+      if (!seat) {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = guest.me ? "seat seat--me" : "seat";
+        const avatar = document.createElement("span");
+        avatar.className = "seat-avatar";
+        const { svg, view } = shapeSvg(guest.shape);
+        avatar.append(svg);
+        el.append(avatar);
+        seat = { guest: { ...guest }, el, view, popTimer: 0 };
+        const thisSeat = seat;
+        el.addEventListener("click", () => onSeatClick(thisSeat));
+        seats.set(guest.id, seat);
+      } else if (seat.guest.shape !== guest.shape) {
+        seat.view.morphTo(guest.shape, 600);
+      }
+      seat.guest = { ...guest };
+      seatColours(seat.el, guest.colour);
+      labelSeat(seat);
+      audienceRow.append(seat.el); // keeps the room's order
+    }
+    renderYouCard();
+  }
 
-  // While a member talks, their shape morphs back and forth.
-  function startTalking(seat: Seat) {
-    seat.el.classList.add("talking");
-    window.clearInterval(seat.talkTimer);
-    if (reducedMotion()) return;
-    let alt = true;
-    seat.view.morphTo(seat.member.talk, 380);
-    seat.talkTimer = window.setInterval(() => {
-      alt = !alt;
-      seat.view.morphTo(alt ? seat.member.talk : seat.member.shape, 380);
+  function onSeatClick(seat: Seat) {
+    if (seat.guest.me) {
+      room.setShape(nextYourShape(seat.guest.shape));
+    } else {
+      if (muted.has(seat.guest.id)) muted.delete(seat.guest.id);
+      else muted.add(seat.guest.id);
+      labelSeat(seat);
+    }
+  }
+
+  // A shape that reacts hops, and turns into its pop shape for a moment.
+  function pop(seat: Seat) {
+    seat.el.classList.remove("reacting");
+    void seat.el.offsetWidth; // restart the hop
+    seat.el.classList.add("reacting");
+    window.clearTimeout(seat.popTimer);
+    if (!reducedMotion()) seat.view.morphTo(popShape(seat.guest.shape), 260);
+    seat.popTimer = window.setTimeout(() => {
+      seat.el.classList.remove("reacting");
+      seat.view.morphTo(seat.guest.shape, 420);
     }, 420);
   }
-  function stopTalking(seat: Seat) {
-    seat.el.classList.remove("talking");
-    window.clearInterval(seat.talkTimer);
-    seat.view.morphTo(seat.member.shape, 500);
-  }
 
-  // Bubbles sit above their member's shape, kept inside the stage, with the
-  // tail still pointing at the shape.
-  function placeBubble(seat: Seat) {
+  // Emoji float up from the shape that sent them, like a live stream.
+  function float(seat: Seat, reaction: Reaction) {
+    const mine = seat.guest.me;
+    if (!mine && floats.childElementCount > 48) return; // a crowd's enough
     const s = stage.getBoundingClientRect();
-    const a = seat.el.querySelector(".seat-avatar")!.getBoundingClientRect();
-    const x = a.left + a.width / 2 - s.left;
-    const half = seat.bubble.offsetWidth / 2;
-    const cx = Math.min(s.width - half - 4, Math.max(half + 4, x));
-    seat.bubble.style.setProperty("--x", `${cx}px`);
-    seat.bubble.style.setProperty("--y", `${s.bottom - a.top + 14}px`);
-    seat.bubble.style.setProperty("--tail-x", `calc(50% + ${x - cx}px)`);
+    const a = seat.el
+      .querySelector(".seat-avatar")!
+      .getBoundingClientRect();
+    const el = document.createElement("span");
+    el.className = mine ? "float float--mine" : "float";
+    el.textContent = reaction;
+    el.style.left = `${a.left + a.width / 2 - s.left}px`;
+    el.style.top = `${a.top - s.top}px`;
+    floats.append(el);
+    const rise = picture.offsetHeight * (0.45 + Math.random() * 0.35);
+    const sway = () => (Math.random() - 0.5) * 70;
+    const frames: Keyframe[] = reducedMotion()
+      ? [
+          { opacity: 0, transform: "translate(-50%, -60%)" },
+          { opacity: 1, transform: "translate(-50%, -100%)", offset: 0.2 },
+          { opacity: 0, transform: "translate(-50%, -100%)" },
+        ]
+      : [
+          { opacity: 0, transform: "translate(-50%, -40%) scale(0.3)" },
+          {
+            opacity: 1,
+            transform: `translate(calc(-50% + ${sway() / 3}px), calc(-100% - ${rise * 0.15}px)) scale(1.2)`,
+            offset: 0.12,
+          },
+          {
+            opacity: 1,
+            transform: `translate(calc(-50% + ${sway()}px), calc(-100% - ${rise * 0.55}px)) scale(1)`,
+            offset: 0.55,
+          },
+          {
+            opacity: 0,
+            transform: `translate(calc(-50% + ${sway()}px), calc(-100% - ${rise}px)) scale(0.85)`,
+          },
+        ];
+    el.animate(frames, {
+      duration: 2300 + Math.random() * 900,
+      easing: "cubic-bezier(0.2, 0.6, 0.4, 1)",
+      fill: "forwards",
+    }).finished.then(() => el.remove(), () => el.remove());
   }
-  const resize = new ResizeObserver(() => {
-    for (const seat of seats.values()) {
-      if (seat.bubble.classList.contains("show")) placeBubble(seat);
-    }
+
+  const unsubscribeReactions = room.onReaction((id, reaction) => {
+    const seat = seats.get(id);
+    if (!seat || muted.has(id) || document.hidden) return;
+    float(seat, reaction);
+    pop(seat);
   });
-  resize.observe(stage);
 
-  // ---------- riffs ----------
-  const allRiffs = (): MyRiff[] =>
-    [...(showRiffs ? film.riffs : []), ...mine].sort((a, b) => a.t - b.t);
-
-  let tickEls: { el: HTMLElement; t: number }[] = [];
-  function renderTicks() {
-    if (!Number.isFinite(video.duration)) return;
-    tickEls = allRiffs().map((riff) => {
-      const el = document.createElement("span");
-      el.className = riff.mine ? "tick tick--mine" : "tick";
-      el.style.left = `${(riff.t / video.duration) * 100}%`;
-      return { el, t: riff.t };
-    });
-    ticks.replaceChildren(...tickEls.map((tick) => tick.el));
-  }
-
-  const showing = new Map<SeatId, MyRiff | null>();
-  function updateRiffs(t: number) {
-    const current = new Map<SeatId, MyRiff>();
-    for (const riff of allRiffs()) {
-      if (t >= riff.t && t < riff.t + riffDuration(riff as Riff)) {
-        current.set(riff.who, riff);
-      }
+  // The reaction buttons. You get a handful at once, then one every
+  // 400ms, so nobody can fill the screen.
+  const reactBar = $<HTMLElement>("[data-reactions]");
+  let tokens = 6;
+  let lastRefill = performance.now();
+  function react(reaction: Reaction) {
+    const now = performance.now();
+    tokens = Math.min(6, tokens + (now - lastRefill) / 400);
+    lastRefill = now;
+    if (tokens < 1) {
+      reactBar.classList.remove("cooldown");
+      void reactBar.offsetWidth;
+      reactBar.classList.add("cooldown");
+      return;
     }
-    for (const [who, seat] of seats) {
-      const riff = current.get(who) ?? null;
-      if (showing.get(who) === riff) continue;
-      showing.set(who, riff);
-      if (riff) {
-        seat.bubble.querySelector(".bubble-text")!.textContent = riff.text;
-        seat.bubble.classList.toggle("bubble--mine", !!riff.mine);
-        placeBubble(seat);
-        seat.bubble.classList.add("show");
-        startTalking(seat);
-      } else {
-        const wasTalking = seat.el.classList.contains("talking");
-        seat.bubble.classList.remove("show");
-        stopTalking(seat);
-        if (wasTalking && t >= 0) chuckle(who);
-      }
-    }
+    tokens -= 1;
+    room.react(reaction);
   }
-
-  // After a riff lands, sometimes someone else laughs.
-  function chuckle(speaker: SeatId) {
-    if (reducedMotion() || Math.random() > 0.45) return;
-    const others = [...seats.values()].filter(
-      (s) =>
-        s.member.id !== speaker &&
-        s.member.id !== "you" &&
-        !s.el.classList.contains("talking"),
-    );
-    const seat = others.length ? pick(others) : null;
-    if (!seat) return;
-    seat.el.classList.add("chuckle");
-    window.setTimeout(() => seat.el.classList.remove("chuckle"), 900);
-  }
-
-  // ---------- riff writer ----------
-  let writeAt = 0;
-  let resumeAfterWrite = false;
-  let writeAs: SeatId = "you";
-  const writerText = $<MdOutlinedTextField>("[data-writer-text]");
-  const whoGroup = $<HTMLElement>("[data-writer-who]");
-  const whoButtons = new Map<SeatId, HTMLButtonElement>();
-  for (const member of members) {
+  REACTIONS.forEach((reaction, i) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.setAttribute("role", "radio");
-    button.setAttribute("aria-label", member.name);
-    button.title = member.name;
-    seatColours(button, member);
-    button.append(shapeSvg(member.shape).svg);
-    button.addEventListener("click", () => chooseWriter(member.id));
-    whoGroup.append(button);
-    whoButtons.set(member.id, button);
-  }
-  function chooseWriter(id: SeatId) {
-    writeAs = id;
-    for (const [who, button] of whoButtons) {
-      button.setAttribute("aria-checked", String(who === id));
-      button.tabIndex = who === id ? 0 : -1;
-    }
-  }
-  chooseWriter("you");
-  // Arrow keys move between the shapes, as in any radio group.
-  whoGroup.addEventListener("keydown", (event) => {
-    const ids = [...whoButtons.keys()];
-    const step =
-      event.key === "ArrowRight" || event.key === "ArrowDown"
-        ? 1
-        : event.key === "ArrowLeft" || event.key === "ArrowUp"
-          ? -1
-          : 0;
-    if (!step) return;
-    event.preventDefault();
-    const next = ids[(ids.indexOf(writeAs) + step + ids.length) % ids.length];
-    chooseWriter(next);
-    whoButtons.get(next)!.focus();
+    button.className = "react";
+    button.textContent = reaction;
+    button.title = `React (${i + 1})`;
+    button.setAttribute("aria-label", `React with ${reaction}`);
+    button.addEventListener("click", () => react(reaction));
+    reactBar.append(button);
   });
 
-  // Your shape appears in a few places; keep them all in step.
-  const infoList = document.querySelector<HTMLElement>("[data-members]");
-  function renderShapeEverywhere(id: SeatId) {
-    const member = memberById.get(id)!;
-    whoButtons.get(id)?.replaceChildren(shapeSvg(member.shape).svg);
-    infoList
-      ?.querySelector(`[data-member="${id}"] svg`)
-      ?.replaceWith(shapeSvg(member.shape).svg);
+  // The "you" card under the theater: your shape, and whether it lasts.
+  const youShape = document.querySelector<HTMLElement>("[data-you-shape]");
+  const freshSwitch = document.querySelector<MdSwitch>("[data-fresh]");
+  function renderYouCard() {
+    if (!youShape) return;
+    seatColours(youShape, room.me.colour);
+    youShape.replaceChildren(shapeSvg(room.me.shape).svg);
   }
-  if (infoList) {
-    infoList.replaceChildren(
-      ...members.map((member) => {
-        const li = document.createElement("li");
-        li.dataset.member = member.id;
-        seatColours(li, member);
-        const name = document.createElement("strong");
-        name.textContent = member.name;
-        const blurb = document.createElement("span");
-        blurb.textContent = member.blurb;
-        li.append(shapeSvg(member.shape).svg, name, blurb);
-        return li;
-      }),
+  if (freshSwitch) {
+    freshSwitch.selected = freshEachVisit();
+    freshSwitch.addEventListener("change", () =>
+      setFreshEachVisit(freshSwitch.selected, room.me.shape),
     );
   }
-
-  function updateMineCount() {
-    $<HTMLElement>("[data-mine-count]").textContent =
-      `${mine.length} ${mine.length === 1 ? "riff" : "riffs"}`;
-  }
-  function saveMine() {
-    localStorage.setItem(
-      storageKey,
-      JSON.stringify(mine.map(({ mine: _, ...riff }) => riff)),
-    );
-    updateMineCount();
-    renderTicks();
-    showing.clear();
-  }
-  function openWriter() {
-    writeAt = Math.round(video.currentTime * 10) / 10;
-    resumeAfterWrite = session.getState().playing;
-    if (resumeAfterWrite) {
-      session.dispatch({ type: "pause", position: video.currentTime });
-    }
-    $<HTMLElement>("[data-writer-time]").textContent = formatTime(writeAt);
-    writer.hidden = false;
-    root.dataset.writing = "true";
-    requestAnimationFrame(() => writerText.focus());
-  }
-  function closeWriter() {
-    if (writer.hidden) return;
-    // Hand focus back, or keys would go to the hidden text field.
-    if (writer.contains(document.activeElement)) {
-      $<HTMLElement>('[data-action="write"]').focus();
-    }
-    writer.hidden = true;
-    delete root.dataset.writing;
-    writerText.value = "";
-    if (resumeAfterWrite) {
-      session.dispatch({ type: "play", position: video.currentTime });
-    }
-  }
-  writer.addEventListener("submit", (event) => {
-    event.preventDefault();
-    if (writer.hidden) return;
-    const text = writerText.value.trim();
-    if (!text) return;
-    mine.push({ t: writeAt, who: writeAs, text, mine: true });
-    mine.sort((a, b) => a.t - b.t);
-    saveMine();
-    closeWriter();
-  });
-  writerText.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      writer.requestSubmit();
-    }
-  });
-  function exportMine() {
-    const lines = mine.map(
-      ({ t, who, text }) => `  ${JSON.stringify({ t, who, text })},`,
-    );
-    const blob = new Blob([`[\n${lines.join("\n")}\n]\n`], {
-      type: "application/json",
-    });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = `${film.id}-riffs.json`;
-    link.click();
-    URL.revokeObjectURL(link.href);
-  }
+  youShape?.addEventListener("click", () =>
+    room.setShape(nextYourShape(room.me.shape)),
+  );
+  const unsubscribeGuests = room.onGuests(renderSeats);
 
   // ---------- old film effects ----------
   const grainCtx = grain.getContext("2d");
@@ -646,13 +530,6 @@ function initTheater(root: HTMLElement, film: Film): () => void {
       const pct = video.duration ? (t / video.duration) * 100 : 0;
       seekBox.style.setProperty("--progress", `${pct}%`);
     }
-    for (const tickEl of tickEls) {
-      const past = tickEl.t <= t;
-      if (tickEl.el.classList.contains("past") !== past) {
-        tickEl.el.classList.toggle("past", past);
-      }
-    }
-    updateRiffs(root.dataset.state === "show" ? t : -1);
     if (
       showEffects &&
       session.getState().playing &&
@@ -671,7 +548,7 @@ function initTheater(root: HTMLElement, film: Film): () => void {
     window.setInterval(() => {
       if (reducedMotion() || !session.getState().playing) return;
       const idle = [...seats.values()].filter(
-        (s) => !s.el.classList.contains("talking"),
+        (s) => !s.el.classList.contains("reacting"),
       );
       const seat = idle.length ? pick(idle) : null;
       if (!seat) return;
@@ -702,7 +579,6 @@ function initTheater(root: HTMLElement, film: Film): () => void {
   root.addEventListener("pointermove", wake);
 
   // ---------- buttons and keys ----------
-  const riffsChip = $<MdFilterChip>('[data-action="riffs"]');
   const effectsChip = $<MdFilterChip>('[data-action="effects"]');
   const actions: Record<string, () => void> = {
     start,
@@ -713,24 +589,10 @@ function initTheater(root: HTMLElement, film: Film): () => void {
       volume.value = video.muted ? 0 : video.volume;
       root.dataset.muted = String(video.muted);
     },
-    riffs: () => {
-      showRiffs = !showRiffs;
-      riffsChip.selected = showRiffs;
-      renderTicks();
-    },
     effects: () => {
       showEffects = !showEffects;
       effectsChip.selected = showEffects;
       root.dataset.effects = String(showEffects);
-    },
-    write: () => (writer.hidden ? openWriter() : closeWriter()),
-    "write-cancel": closeWriter,
-    export: exportMine,
-    "clear-mine": () => {
-      if (!mine.length || !confirm("Delete all of your riffs for this film?"))
-        return;
-      mine = [];
-      saveMine();
     },
     fullscreen: toggleFullscreen,
   };
@@ -743,7 +605,7 @@ function initTheater(root: HTMLElement, film: Film): () => void {
   // Clicking the picture plays and pauses, like most players (but not
   // clicks on the controls inside it).
   picture.addEventListener("click", (event) => {
-    if ((event.target as Element).closest("[data-action], .writer, .lobby"))
+    if ((event.target as Element).closest("[data-action], .lobby"))
       return;
     toggle();
   });
@@ -756,10 +618,7 @@ function initTheater(root: HTMLElement, film: Film): () => void {
         el instanceof HTMLTextAreaElement ||
         (el instanceof HTMLElement && el.tagName === "MD-SLIDER"),
     );
-    if (typing) {
-      if (event.key === "Escape") closeWriter();
-      return;
-    }
+    if (typing) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     // Let Space press a focused button.
     if (event.key === " " && path.some((el) => el instanceof HTMLButtonElement))
@@ -773,14 +632,11 @@ function initTheater(root: HTMLElement, film: Film): () => void {
       l: () => seekTo(video.currentTime + 10),
       f: toggleFullscreen,
       m: actions.mute,
-      c: actions.riffs,
       e: actions.effects,
-      r: actions.write,
-      Escape: () => {
-        closeWriter();
-        root.classList.remove("theater--max");
-      },
+      Escape: () => root.classList.remove("theater--max"),
     };
+    // 1–6 react.
+    REACTIONS.forEach((reaction, i) => (keys[String(i + 1)] = () => react(reaction)));
     const run = keys[event.key];
     if (!run) return;
     event.preventDefault();
@@ -789,15 +645,16 @@ function initTheater(root: HTMLElement, film: Film): () => void {
   };
   document.addEventListener("keydown", onKey);
 
-  updateMineCount();
   if (video.readyState >= 1) onMeta();
   return () => {
     cancelAnimationFrame(frame);
     stopLeader();
     timers.forEach((timer) => window.clearInterval(timer));
     window.clearInterval(loadingTimer);
-    for (const seat of seats.values()) window.clearInterval(seat.talkTimer);
-    resize.disconnect();
+    for (const seat of seats.values()) window.clearTimeout(seat.popTimer);
+    unsubscribeGuests();
+    unsubscribeReactions();
+    room.close();
     video.removeEventListener("progress", onProgress);
     video.removeEventListener("ended", onEnded);
     window.clearTimeout(idleTimer);
