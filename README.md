@@ -33,6 +33,20 @@ Actions once: Settings → Pages → Source → GitHub Actions.
   `LocalSession` can be swapped for a shared one (say Yjs over PartyKit) to
   run watch parties without changing the player.
 
+## The look
+
+A movie palace: the page is the auditorium. Taking a seat dims the house
+lights, parts the curtains and runs a 3-2-1 countdown leader; pausing
+brings the lights up halfway for an intermission, and at the end the
+curtains close and the lights come up. The film gets projector effects
+(grain, flicker, scratches, a slight gate weave and a beam through the
+dark), which <kbd>E</kbd> turns off, and which stop for anyone whose
+system asks for reduced motion.
+
+`src/theater.css` holds the auditorium, `src/page.css` the page below it,
+and the marquee face is [Limelight](https://fonts.google.com/specimen/Limelight),
+bundled from `@fontsource/limelight`. `public/og.jpg` is the link preview.
+
 ## Writing riffs
 
 Press <kbd>R</kbd> (or "+ Riff") to write a riff at the current moment. Your

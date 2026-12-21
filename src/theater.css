@@ -314,14 +314,18 @@ html[data-house="dim"] .theater {
     radial-gradient(circle at 70% 70%, rgba(255, 255, 255, 0.4) 0 1px, transparent 2px) 0 0 / 11cqw 9cqw,
     linear-gradient(to top, rgba(255, 248, 230, 0.14), rgba(255, 248, 230, 0.03));
   mix-blend-mode: screen;
-  animation: motes 30s linear infinite;
 }
-@keyframes motes {
+/* The beam is blurred, so animating what's inside it would repaint the
+   blur every frame; breathing its opacity stays on the compositor. */
+[data-state="show"][data-playing="true"] .beam::before {
+  animation: breathe 7s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  from {
+    opacity: 0.75;
+  }
   to {
-    background-position:
-      7cqw -12cqw,
-      -11cqw -18cqw,
-      0 0;
+    opacity: 1;
   }
 }
 [data-state="show"][data-playing="true"] .beam {
@@ -596,8 +600,12 @@ html[data-house="dim"] .theater {
   font-size: clamp(9px, 1.15cqw, 14px);
   text-shadow: 0 1px 4px #000;
 }
+@container (max-width: 620px) {
+  .lobby-brand {
+    display: none;
+  }
+}
 @container (max-width: 520px) {
-  .lobby-brand,
   .lobby-blurb,
   .lobby-cast {
     display: none;
@@ -779,6 +787,9 @@ html[data-house="dim"] .theater {
   font: 500 12px var(--mono);
   transition: opacity 0.4s;
 }
+.transport {
+  container-type: inline-size;
+}
 [data-state="lobby"] .transport {
   opacity: 0.45;
 }
@@ -927,6 +938,7 @@ html[data-house="dim"] .theater {
   background: transparent;
   color: #ece6e0;
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background 0.15s,
@@ -1015,12 +1027,36 @@ html[data-house="dim"] .theater {
   border-radius: 50%;
   background: #fff1c9;
 }
-@media (max-width: 560px) {
+/* Narrow bars (phones, either way up): drop the volume slider, which
+   phones ignore anyway, and tighten up so it all fits on one row. */
+@container (max-width: 640px) {
   .volume {
     display: none;
   }
+  .bar {
+    flex-wrap: nowrap;
+  }
+  .bar-group {
+    gap: 2px;
+  }
+  .ctl {
+    min-width: 32px;
+    padding: 0 6px;
+  }
   .ctl-text {
-    padding: 0 7px;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .time {
+    margin-left: 2px;
+    font-size: 11px;
+  }
+}
+@container (max-width: 400px) {
+  .time-sep,
+  [data-duration],
+  [data-action="about"] {
+    display: none;
   }
 }
 
