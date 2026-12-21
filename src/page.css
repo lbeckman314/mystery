@@ -1,0 +1,68 @@
+/* The page around the theater: a dark house with a little text. */
+:root {
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --maxw: 1060px;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0 20px 40px;
+  background: #0d0d0f;
+  color: #ececee;
+  font: 17px/1.6 var(--sans);
+}
+
+.page-head,
+main,
+.prose {
+  max-width: var(--maxw);
+  margin-inline: auto;
+}
+
+.page-head {
+  padding-top: 48px;
+}
+
+.page-head h1 {
+  margin: 0 0 4px;
+  font-size: 2.4rem;
+  letter-spacing: -0.02em;
+}
+
+.page-head p,
+.prose {
+  color: #cfcfd4;
+}
+
+.prose h2 {
+  margin-top: 1.8em;
+  color: #ececee;
+  font-size: 1.3rem;
+}
+
+a {
+  color: #e7b04a;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 0.35em;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: #161619;
+  font: 0.85em var(--mono);
+  text-align: center;
+}
+
+footer {
+  margin-top: 3em;
+  font-size: 0.9rem;
+}
