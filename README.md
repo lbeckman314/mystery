@@ -1,9 +1,8 @@
 # mystery
 
-Public domain films with commentary from the cheap seats. A film plays on a
-screen between red curtains, and three silhouettes in the row in front (Ada,
-Mort and Pip, the cat) riff on it in speech bubbles. You can write riffs of
-your own, too.
+Public domain films, watched together as shapes. Everyone in the audience is
+a shape in the row under the film: no names, no chat. All anyone can do is
+react with emoji, which float up from their shape like on a live stream.
 
 Live at <https://liambeckman.com/mystery/>.
 
@@ -21,27 +20,66 @@ Actions once: Settings → Pages → Source → GitHub Actions.
 
 ## How it's put together
 
-- `index.html`: the theater's markup: curtains, screen, the seat row (an
-  inline SVG) and the controls.
-- `src/films.ts`: the films and their riff tracks. Every film must be in the
-  public domain; video streams straight from the Internet Archive, so nothing
-  large lives in this repo. `?film=<id>` picks a film.
-- `src/main.ts`: the player: controls, keyboard shortcuts, riff bubbles,
-  projector effects (grain, flicker, scratches) and the riff writer.
+- `index.html`: the theater's markup: the picture, the seat row and
+  the controls.
+- `src/films.ts`: the programme: seven features and the nine Fleischer
+  Superman shorts. Every film must be in the public domain; video streams
+  straight from the Internet Archive, so nothing large lives in this repo.
+  `?film=<id>` picks a film, and the "Programme" shelf under the theater
+  links to them all.
+- `src/main.ts`: the player: controls, keyboard shortcuts, the seats,
+  floating reactions and projector effects (grain, flicker, scratches).
 - `src/playback.ts`: playback state, kept as a reference point ("at time T
   the film was at P, playing or not") behind a `Session` interface. The solo
   `LocalSession` can be swapped for a shared one (say Yjs over PartyKit) to
   run watch parties without changing the player.
+- `src/room.ts`: the other guests, behind a `Room` interface: who's here
+  (a random id, a shape and a colour each) and their reactions. That is all
+  a Room carries, so other guests can only ever see shapes. The solo
+  `LocalRoom` has three demo guests who react on cue; a watch party swaps in
+  one backed by the server.
+- `src/audience.ts`: your shape, which is kept in this browser unless you
+  ask for a new one every visit.
 
-## Writing riffs
+## Adding a film
 
-Press <kbd>R</kbd> (or "+ Riff") to write a riff at the current moment. Your
-riffs are saved in your browser; "Export JSON" downloads them in the same
-shape `src/films.ts` uses, ready to paste into a film's `riffs` list.
+Add an entry to `FILMS` in `src/films.ts`. For `src`, pick an Internet
+Archive copy that is an H.264 MP4 (browsers won't play the older MPEG-4
+derivatives some items have); `ffprobe <url>` will tell you. Give it a
+`mood` (the emoji the demo guests reach for) and, optionally, `moments`:
+scripted `[seconds, emoji]` cues. Shorts with the same `series` play one
+after another.
+
+## Being a shape
+
+You get a random shape the first time you come; click your seat (or your
+shape in "The audience" card) for the next one. Your colour follows your
+shape. Click anyone else's shape to mute their reactions. Reactions are
+rate-limited: a handful at once, then a few a second.
+
+For a watch party, keep it that way on the server too: only `{ shape,
+colour }` in presence, reactions as broadcast messages that aren't stored,
+no logging of addresses, and unguessable room links.
+
+## The look
+
+Material 3, dark, with the shape colours from the M3 Expressive poster
+(coral, pink, purple, periwinkle, violet, lilac). The countdown, pause
+button and loading indicator are shape morphs, and a shape hops and morphs
+for a moment when it reacts. Projector effects (grain, flicker, scratches)
+are behind the "Film effects" chip, off by default.
+
+- `src/shapes.ts` draws and morphs the shapes (no dependencies).
+- Controls are [Material Web](https://github.com/material-components/material-web)
+  components; the type is Roboto Flex.
+- `src/theme.css` is generated: `npm run theme` rebuilds it from
+  `scripts/theme.mjs`, which holds the seed colour and the poster colours,
+  using `@material/material-color-utilities`.
+- `public/og.jpg` is the link preview.
 
 ## Controls
 
 <kbd>Space</kbd>/<kbd>K</kbd> play or pause · <kbd>←</kbd>/<kbd>→</kbd> 5
-seconds back or ahead (<kbd>J</kbd>/<kbd>L</kbd> for 10) · <kbd>R</kbd> write
-a riff · <kbd>C</kbd> riffs on or off · <kbd>E</kbd> projector effects on or
-off · <kbd>F</kbd> full screen · <kbd>M</kbd> mute
+seconds back or ahead (<kbd>J</kbd>/<kbd>L</kbd> for 10) · <kbd>1</kbd>–<kbd>6</kbd>
+react · <kbd>E</kbd> projector effects on or off · <kbd>F</kbd> full screen ·
+<kbd>M</kbd> mute

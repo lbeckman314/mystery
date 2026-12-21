@@ -1,21 +1,8 @@
-// Films for the theater, each with a riff track.
+// Films for the theater.
 //
 // Every film here must be in the public domain. Video is streamed straight
 // from the Internet Archive, so nothing large is stored in this repo.
-//
-// Riffs are timed in seconds from the start of `src`. They show as speech
-// bubbles above whoever says them; `dur` overrides the length worked out from
-// the riff's word count. To retime or add riffs, use the theater's
-// "write a riff" button (R), then export and paste the JSON in here.
-
-export type Speaker = "ada" | "mort" | "pip";
-
-export type Riff = {
-  t: number;
-  who: Speaker;
-  text: string;
-  dur?: number;
-};
+import type { Reaction } from "./room";
 
 export type Film = {
   id: string;
@@ -27,14 +14,39 @@ export type Film = {
   sourcePage: string;
   rights: string;
   blurb: string;
-  riffs: Riff[];
+  /** A feature, or a short (which can belong to a series). */
+  kind: "feature" | "short";
+  series?: string;
+  /** What the demo guests tend to react with, now and then. */
+  mood: Reaction[];
+  /** Seconds into `src`, and the reaction the demo guests have then. */
+  moments?: [number, Reaction][];
 };
 
-export const SPEAKERS: Record<Speaker, { name: string; blurb: string }> = {
-  ada: { name: "Ada", blurb: "Hair in a bun, opinions in order." },
-  mort: { name: "Mort", blurb: "Wears a hat indoors. Has seen it all." },
-  pip: { name: "Pip", blurb: "A cat. Here for the warmth of the projector." },
-};
+const SUPERMAN = "Superman, by Fleischer Studios";
+const SUPERMAN_RIGHTS =
+  "Public domain in the US: Paramount didn't renew its copyright.";
+const superman = (
+  id: string,
+  title: string,
+  year: number,
+  minutes: number,
+  file: string,
+  blurb: string,
+): Film => ({
+  id,
+  title,
+  year,
+  director: "Dave Fleischer",
+  runtime: `${minutes} min`,
+  src: `https://archive.org/download/SupermanCartoonsVideoQualityUpgrades/${file}.mp4`,
+  sourcePage: "https://archive.org/details/SupermanCartoonsVideoQualityUpgrades",
+  rights: SUPERMAN_RIGHTS,
+  blurb,
+  kind: "short",
+  series: SUPERMAN,
+  mood: ["👏", "👏", "😱", "❤️", "😂"],
+});
 
 export const FILMS: Film[] = [
   {
@@ -51,181 +63,122 @@ export const FILMS: Film[] = [
       "Public domain in the US: it was released without a valid copyright notice.",
     blurb:
       "A brother and sister visit a grave in rural Pennsylvania. It goes poorly.",
-    riffs: [
-      { t: 16, who: "ada", text: "Ah, the scenic route. Through 1968." },
-      {
-        t: 30,
-        who: "mort",
-        text: "Somewhere out there, a road is being very, very winding.",
-      },
-      {
-        t: 46,
-        who: "pip",
-        text: "Credits. My favorite part. You can nap through them.",
-      },
-      {
-        t: 61,
-        who: "mort",
-        text: "Special effects budget: one jar of chocolate syrup and a dream.",
-      },
-      { t: 77, who: "ada", text: "Continuity: Betty. Betty saw everything." },
-      {
-        t: 92,
-        who: "ada",
-        text: "Finally, a car. I was worried the road would have to play every part.",
-      },
-      {
-        t: 112,
-        who: "mort",
-        text: "A cemetery flag. Patriotic AND foreboding.",
-      },
-      {
-        t: 124,
-        who: "pip",
-        text: "Directed by George A. Romero. The A stands for 'Aaaah!'",
-      },
-      {
-        t: 138,
-        who: "ada",
-        text: "She looks thrilled to be here. Same, honestly.",
-      },
-      {
-        t: 152,
-        who: "mort",
-        text: "Three hours in the car to leave a wreath. Ever heard of mail?",
-      },
-      {
-        t: 167,
-        who: "pip",
-        text: "This car smells like a long drive and a short temper.",
-      },
-      {
-        t: 183,
-        who: "ada",
-        text: "He's been complaining since the opening credits. Literally the credits.",
-      },
-      {
-        t: 199,
-        who: "mort",
-        text: "Look at those glasses. That's a man who returns his library books late.",
-      },
-      {
-        t: 214,
-        who: "ada",
-        text: "Nothing says 'weekend getaway' like a cemetery at dusk.",
-      },
-      {
-        t: 229,
-        who: "pip",
-        text: "There's a man in the back. Just standing there. Cat behavior, honestly.",
-      },
-      {
-        t: 245,
-        who: "mort",
-        text: "Background extra, union local 1968. Paid by the shuffle.",
-      },
-      {
-        t: 262,
-        who: "ada",
-        text: "Johnny, the grave can't hear your sighing. Neither can she. She's tuned you out.",
-      },
-      {
-        t: 276,
-        who: "mort",
-        text: "He's squinting at that wreath like it's a parking ticket.",
-      },
-      { t: 292, who: "pip", text: "Never trust a man in a tie like that." },
-      {
-        t: 307,
-        who: "ada",
-        text: "Here it comes. The line every horror fan says to their little sister.",
-      },
-      { t: 321, who: "mort", text: "Don't say it. Don't say it." },
-      { t: 342, who: "pip", text: "He said it.", dur: 2.5 },
-      {
-        t: 354,
-        who: "ada",
-        text: "Karma keeps a schedule, Johnny. And it's walking this way.",
-      },
-      {
-        t: 371,
-        who: "mort",
-        text: "Turn around, Barbara... no, the OTHER way.",
-      },
-      {
-        t: 391,
-        who: "pip",
-        text: "Sir, this is a cemetery. Please wait to be seated.",
-      },
-      { t: 406, who: "ada", text: "Maybe he just wants directions." },
-      {
-        t: 422,
-        who: "mort",
-        text: "Fight! Fight! ...oh, that's terrible fighting.",
-      },
-      {
-        t: 438,
-        who: "pip",
-        text: "And that's the end of Johnny's gravestone-reading career.",
-      },
-      {
-        t: 453,
-        who: "ada",
-        text: "Run, Barbara! Johnny had the car keys, but run!",
-      },
-      {
-        t: 469,
-        who: "mort",
-        text: "Rule one of horror: the keys are always in the other guy's pocket.",
-      },
-      {
-        t: 486,
-        who: "pip",
-        text: "A rock through the window. The original smash-and-grab.",
-      },
-      { t: 501, who: "ada", text: "You have to admire the work ethic." },
-      {
-        t: 519,
-        who: "mort",
-        text: "Off goes the parking brake. Gravity: finally, someone on her side.",
-      },
-      {
-        t: 539,
-        who: "pip",
-        text: "The car parked itself in a tree. Insurance is going to love this.",
-      },
-      {
-        t: 556,
-        who: "ada",
-        text: "Ten out of ten running form. In heels, no less.",
-      },
-      {
-        t: 574,
-        who: "mort",
-        text: "Every horror movie is a real estate tour if you think about it.",
-      },
-      {
-        t: 598,
-        who: "pip",
-        text: "A farmhouse! Nothing bad ever happens in a farmhouse.",
-      },
-      {
-        t: 616,
-        who: "ada",
-        text: "Lovely place. Needs curtains. And possibly boards.",
-      },
-      {
-        t: 634,
-        who: "mort",
-        text: "Knock knock. Who's there? Nobody. That's the problem.",
-      },
+    kind: "feature",
+    mood: ["😱", "🧟", "😂"],
+    // When the demo guests react, and with what. (In a watch party, the
+    // reactions come from real guests instead.)
+    moments: [
+      [16, "🍿"], [30, "🍿"], [46, "😂"], [61, "😂"], [77, "👏"], [92, "😂"],
+      [112, "😱"], [124, "😂"], [138, "❤️"], [152, "😂"], [167, "😂"],
+      [183, "😂"], [199, "😂"], [214, "😱"], [229, "🧟"], [245, "🧟"],
+      [262, "😂"], [276, "😂"], [292, "😂"], [307, "😱"], [321, "😱"],
+      [342, "🧟"], [354, "😱"], [371, "😱"], [391, "🧟"], [406, "😂"],
+      [422, "😱"], [438, "😱"], [453, "😱"], [469, "😂"], [486, "😱"],
+      [501, "🧟"], [519, "👏"], [539, "😂"], [556, "👏"], [574, "😂"],
+      [598, "❤️"], [616, "❤️"], [634, "😱"],
     ],
   },
+  {
+    id: "plan-9-from-outer-space",
+    title: "Plan 9 from Outer Space",
+    year: 1957,
+    director: "Edward D. Wood Jr.",
+    runtime: "79 min",
+    src: "https://archive.org/download/plan-9-from-outer-space_202009/Plan%209%20from%20Outer%20Space.mp4",
+    sourcePage: "https://archive.org/details/plan-9-from-outer-space_202009",
+    rights: "Public domain in the US.",
+    blurb:
+      "Aliens raise the dead to stop humanity building the ultimate weapon. Mind the cardboard.",
+    kind: "feature",
+    mood: ["😂", "😂", "😂", "🧟", "👏"],
+  },
+  {
+    id: "robot-monster",
+    title: "Robot Monster",
+    year: 1953,
+    director: "Phil Tucker",
+    runtime: "63 min",
+    src: "https://archive.org/download/robot-monster-1953/Robot%20Monster%20%281953%29.mp4",
+    sourcePage: "https://archive.org/details/robot-monster-1953",
+    rights: "Public domain in the US.",
+    blurb:
+      "The last family on Earth hides from Ro-Man: a gorilla suit in a diving helmet.",
+    kind: "feature",
+    mood: ["😂", "😂", "😂", "😱"],
+  },
+  {
+    id: "teenagers-from-outer-space",
+    title: "Teenagers from Outer Space",
+    year: 1959,
+    director: "Tom Graeff",
+    runtime: "85 min",
+    src: "https://archive.org/download/teenagers_from_outerspace/Teenagers_from_Outer_Space.mp4",
+    sourcePage: "https://archive.org/details/teenagers_from_outerspace",
+    rights: "Public domain in the US.",
+    blurb:
+      "A young alien runs away to a small American town, chased by a colleague and a giant lobster's shadow.",
+    kind: "feature",
+    mood: ["😂", "😂", "😱", "❤️"],
+  },
+  {
+    id: "santa-claus-conquers-the-martians",
+    title: "Santa Claus Conquers the Martians",
+    year: 1964,
+    director: "Nicholas Webster",
+    runtime: "81 min",
+    src: "https://archive.org/download/SantaClausConquerstheMartians1964/SantaClausConquerstheMartians1964.mp4",
+    sourcePage: "https://archive.org/details/SantaClausConquerstheMartians1964",
+    rights: "Public domain in the US.",
+    blurb:
+      "The children of Mars have no fun at all, so the Martians kidnap Santa Claus.",
+    kind: "feature",
+    mood: ["😂", "😂", "❤️", "👏", "🍿"],
+  },
+  {
+    id: "reefer-madness",
+    title: "Reefer Madness",
+    year: 1936,
+    director: "Louis J. Gasnier",
+    runtime: "68 min",
+    src: "https://archive.org/download/reefer_madness1938/reefer_madness1938.mp4",
+    sourcePage: "https://archive.org/details/reefer_madness1938",
+    rights: "Public domain in the US.",
+    blurb:
+      "A grave warning to parents about marijuana that has been making audiences laugh for decades.",
+    kind: "feature",
+    mood: ["😂", "😂", "😂", "😱"],
+  },
+  {
+    id: "manos-the-hands-of-fate",
+    title: "Manos: The Hands of Fate",
+    year: 1966,
+    director: "Harold P. Warren",
+    runtime: "69 min",
+    src: "https://archive.org/download/ManosTheHandsofFate_201508/Manos-TheHandsofFate.mp4",
+    sourcePage: "https://archive.org/details/ManosTheHandsofFate_201508",
+    rights:
+      "Released without a copyright notice, so widely treated as public domain in the US, though the director's son has claimed rights through the screenplay.",
+    blurb:
+      "A family on a road trip gets lost and finds a lodge kept by Torgo, who takes care of the place while the Master is away.",
+    kind: "feature",
+    mood: ["😂", "😂", "😱", "🧟"],
+  },
+  superman("superman-the-mad-scientist", "The Mad Scientist", 1941, 10, "SupermanmadScientist",
+    "Superman's first cartoon: a scientist turns an electric ray on Metropolis."),
+  superman("superman-the-mechanical-monsters", "The Mechanical Monsters", 1941, 11, "SupermanmechanicalMonster",
+    "Giant flying robots rob the city, and Lois Lane goes along for the ride."),
+  superman("superman-billion-dollar-limited", "Billion Dollar Limited", 1942, 9, "SupermanbillionDollarLimited",
+    "Bandits go after a train carrying a billion dollars in gold."),
+  superman("superman-the-arctic-giant", "The Arctic Giant", 1942, 9, "SupermantheArticGiant",
+    "A dinosaur frozen in Arctic ice thaws out in a Metropolis museum."),
+  superman("superman-the-bulleteers", "The Bulleteers", 1942, 8, "SupermantheBulleteers",
+    "Crooks in a bullet-shaped rocket car hold the city to ransom."),
+  superman("superman-the-magnetic-telescope", "The Magnetic Telescope", 1942, 8, "SupermantheMagneticMonster",
+    "A scientist's telescope pulls a comet down toward Earth."),
+  superman("superman-electric-earthquake", "Electric Earthquake", 1942, 9, "SupermanelectricEarthquake",
+    "A scientist who says Manhattan belongs to his people sets off earthquakes to take it back."),
+  superman("superman-volcano", "Volcano", 1942, 8, "Supermanvolcano",
+    "A volcano erupts over a town while Lois and Clark are covering it."),
+  superman("superman-terror-on-the-midway", "Terror on the Midway", 1942, 8, "SupermanterrorOnTheMidway",
+    "A giant gorilla breaks loose at the circus."),
 ];
-
-/** How long a riff stays on screen: its own `dur`, or about 3 words a second. */
-export function riffDuration(riff: Riff): number {
-  if (riff.dur) return riff.dur;
-  const words = riff.text.trim().split(/\s+/).length;
-  return Math.min(6, Math.max(2.5, 1.2 + words * 0.33));
-}
