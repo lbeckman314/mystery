@@ -218,6 +218,49 @@ html[data-house="dim"] .theater {
   color: #111;
 }
 
+/* ---------- intermission card, while paused ---------- */
+.intermission {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  z-index: 3;
+  padding: 1.4cqw 3cqw 1.2cqw;
+  border: 0.2cqw solid rgba(231, 176, 74, 0.8);
+  border-radius: 0.6cqw;
+  background: rgba(14, 8, 6, 0.82);
+  box-shadow:
+    0 0 0 0.5cqw rgba(14, 8, 6, 0.82),
+    0 0 0 0.65cqw rgba(231, 176, 74, 0.45);
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.96);
+  transition:
+    opacity 0.5s,
+    transform 0.5s;
+  pointer-events: none;
+}
+[data-state="show"][data-playing="false"]:not([data-writing]) .intermission {
+  opacity: 1;
+  transform: translate(-50%, -50%);
+  transition-delay: 0.6s;
+}
+.intermission p {
+  margin: 0;
+}
+.intermission-title {
+  color: #fff4dc;
+  font: 400 clamp(16px, 3.4cqw, 46px) / 1.1 var(--display);
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 1.2cqw rgba(255, 200, 110, 0.5);
+}
+.intermission-hint {
+  margin-top: 0.4em !important;
+  color: var(--gold-soft);
+  font: 500 clamp(9px, 1.1cqw, 14px) var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
 /* ---------- loading ---------- */
 .status {
   position: absolute;
@@ -477,6 +520,10 @@ html[data-house="dim"] .theater {
   opacity: 0;
   pointer-events: none;
 }
+/* At the end the curtains close again; let them get there first. */
+[data-state="ended"] .lobby {
+  transition-delay: 1.6s;
+}
 .lobby-brand {
   margin: 0;
   color: var(--gold);
@@ -622,6 +669,16 @@ html[data-house="dim"] .theater {
   transform-box: fill-box;
   transform-origin: 0% 100%;
   animation: swish 3.2s ease-in-out infinite alternate;
+}
+.row .rider.chuckle {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: chuckle 0.16s ease-in-out 6 alternate;
+}
+@keyframes chuckle {
+  to {
+    transform: translateY(-1.2%) scaleY(1.01);
+  }
 }
 @keyframes talk {
   from {
@@ -967,14 +1024,17 @@ html[data-house="dim"] .theater {
   }
 }
 
-/* ---------- riff writer ---------- */
+/* ---------- riff writer: a panel over the bottom of the stage ---------- */
 .writer {
-  width: var(--stage-w);
-  margin: 0 auto;
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 9;
   padding: 12px 14px 14px;
-  background: #160d10;
-  border-top: 1px solid rgba(231, 176, 74, 0.2);
+  background: rgba(18, 10, 12, 0.94);
+  border-top: 1px solid rgba(231, 176, 74, 0.35);
+  backdrop-filter: blur(6px);
   font-size: 14px;
+  user-select: auto;
 }
 .writer[hidden] {
   display: none;
@@ -1046,13 +1106,6 @@ html[data-house="dim"] .theater {
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.88) 45%);
   border: 0;
   padding-top: 28px;
-}
-.theater:fullscreen .writer,
-.theater.theater--max .writer {
-  position: absolute;
-  inset: auto 0 84px;
-  z-index: 11;
-  width: auto;
 }
 .theater.idle:fullscreen .transport,
 .theater.idle.theater--max .transport {

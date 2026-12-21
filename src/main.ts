@@ -106,6 +106,11 @@ function initTheater(root: HTMLElement, film: Film): () => void {
   }
 
   function start() {
+    if (root.dataset.state === "ended") {
+      session.dispatch({ type: "seek", position: 0 });
+      lobbyNow.textContent = "Now showing";
+      seatBtn.textContent = "Take your seat";
+    }
     root.dataset.state = "show";
     setHouse("dim");
     session.dispatch({ type: "play", position: video.currentTime });
@@ -114,7 +119,7 @@ function initTheater(root: HTMLElement, film: Film): () => void {
 
   // ---------- transport ----------
   const toggle = () => {
-    if (root.dataset.state === "lobby") return start();
+    if (root.dataset.state !== "show") return start();
     const { playing } = session.getState();
     session.dispatch({
       type: playing ? "pause" : "play",
@@ -152,6 +157,19 @@ function initTheater(root: HTMLElement, film: Film): () => void {
   video.addEventListener("waiting", onWaiting);
   video.addEventListener("playing", onPlaying);
   video.addEventListener("error", onError);
+
+  // ---------- the end ----------
+  // Curtains close, the lights come up, and the lobby offers an encore.
+  const lobbyNow = $<HTMLElement>(".marquee-now");
+  const seatBtn = $<HTMLElement>('[data-action="start"]');
+  const onEnded = () => {
+    stopLeader();
+    root.dataset.state = "ended";
+    setHouse("up");
+    lobbyNow.textContent = "Thanks for coming";
+    seatBtn.textContent = "Watch again";
+  };
+  video.addEventListener("ended", onEnded);
 
   let scrubbing = false;
   seek.addEventListener("input", () => {
@@ -248,9 +266,23 @@ function initTheater(root: HTMLElement, film: Film): () => void {
         bubble.querySelector(".bubble-text")!.textContent = riff.text;
         bubble.classList.toggle("bubble--mine", !!riff.mine);
       }
+      const wasTalking = riders.get(who)?.classList.contains("talking");
       bubble.classList.toggle("show", !!riff);
       riders.get(who)?.classList.toggle("talking", !!riff);
+      if (!riff && wasTalking && t >= 0) chuckle(who);
     }
+  }
+
+  // After a riff lands, sometimes one of the others laughs.
+  function chuckle(speaker: string) {
+    if (reducedMotion() || Math.random() > 0.45) return;
+    const others = [...riders.entries()].filter(
+      ([who, rider]) => who !== speaker && !rider.classList.contains("talking"),
+    );
+    const [, rider] = others[Math.floor(Math.random() * others.length)] ?? [];
+    if (!rider) return;
+    rider.classList.add("chuckle");
+    window.setTimeout(() => rider.classList.remove("chuckle"), 1000);
   }
 
   // ---------- riff writer ----------
@@ -280,10 +312,16 @@ function initTheater(root: HTMLElement, film: Film): () => void {
     }
     $<HTMLElement>("[data-writer-time]").textContent = formatTime(writeAt);
     writer.hidden = false;
+    root.dataset.writing = "true";
     writerText.focus();
   }
   function closeWriter() {
+    // Hand focus back, or keys would go to the hidden text box.
+    if (writer.contains(document.activeElement)) {
+      $<HTMLElement>('[data-action="write"]').focus();
+    }
     writer.hidden = true;
+    delete root.dataset.writing;
     writerText.value = "";
     if (resumeAfterWrite) {
       session.dispatch({ type: "play", position: video.currentTime });
@@ -494,6 +532,7 @@ function initTheater(root: HTMLElement, film: Film): () => void {
     cancelAnimationFrame(frame);
     stopLeader();
     video.removeEventListener("progress", onProgress);
+    video.removeEventListener("ended", onEnded);
     window.clearInterval(fidget);
     window.clearTimeout(idleTimer);
     document.removeEventListener("keydown", onKey);

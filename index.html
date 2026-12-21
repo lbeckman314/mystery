@@ -51,6 +51,10 @@
               <span class="leader-ring"></span>
               <span class="leader-num" data-leader-num>3</span>
             </div>
+            <div class="intermission" aria-hidden="true">
+              <p class="intermission-title">Intermission</p>
+              <p class="intermission-hint">Press play to resume</p>
+            </div>
             <div class="status" data-status hidden>
               <svg class="reel" viewBox="0 0 48 48" aria-hidden="true">
                 <circle cx="24" cy="24" r="21"></circle>
@@ -205,6 +209,39 @@
             </g>
           </g>
         </svg>
+
+        <form class="writer" data-writer hidden>
+          <p class="writer-head">Riff at <strong data-writer-time>0:00</strong></p>
+          <div class="writer-row">
+            <select data-writer-who aria-label="Who says it">
+              <option value="ada">Ada</option>
+              <option value="mort">Mort</option>
+              <option value="pip">Pip</option>
+            </select>
+            <input
+              type="text"
+              data-writer-text
+              maxlength="140"
+              placeholder="Say something about this scene…"
+              aria-label="Riff"
+              required
+            />
+            <button type="submit" class="ctl ctl-text ctl-primary">Save</button>
+            <button type="button" class="ctl ctl-text" data-action="write-cancel">
+              Cancel
+            </button>
+          </div>
+          <p class="writer-foot">
+            <span data-mine-count>0 riffs</span> of your own, kept in this
+            browser.
+            <button type="button" class="link-btn" data-action="export">
+              Export JSON
+            </button>
+            <button type="button" class="link-btn" data-action="clear-mine">
+              Delete mine
+            </button>
+          </p>
+        </form>
       </div>
 
       <div class="transport" data-controls>
@@ -332,38 +369,6 @@
         </div>
       </div>
 
-      <form class="writer" data-writer hidden>
-        <p class="writer-head">Riff at <strong data-writer-time>0:00</strong></p>
-        <div class="writer-row">
-          <select data-writer-who aria-label="Who says it">
-            <option value="ada">Ada</option>
-            <option value="mort">Mort</option>
-            <option value="pip">Pip</option>
-          </select>
-          <input
-            type="text"
-            data-writer-text
-            maxlength="140"
-            placeholder="Say something about this scene…"
-            aria-label="Riff"
-            required
-          />
-          <button type="submit" class="ctl ctl-text ctl-primary">Save</button>
-          <button type="button" class="ctl ctl-text" data-action="write-cancel">
-            Cancel
-          </button>
-        </div>
-        <p class="writer-foot">
-          <span data-mine-count>0 riffs</span> of your own, kept in this
-          browser.
-          <button type="button" class="link-btn" data-action="export">
-            Export JSON
-          </button>
-          <button type="button" class="link-btn" data-action="clear-mine">
-            Delete mine
-          </button>
-        </p>
-      </form>
     </main>
 
     <section class="info" id="about">
