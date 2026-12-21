@@ -719,3 +719,25 @@
     display: none;
   }
 }
+
+/* Quick taps are the point of these controls: stop phones reading two of
+   them as a double-tap zoom, and long presses as text selection. Pinch
+   zoom still works. */
+.reactions,
+.react,
+.audience,
+.seat,
+.transport,
+.picture {
+  touch-action: manipulation;
+}
+.reactions,
+.audience {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.react,
+.seat {
+  -webkit-tap-highlight-color: transparent;
+}
