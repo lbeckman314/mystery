@@ -702,3 +702,20 @@
   .lobby-title { font-size: 20px; }
   .start-btn { margin-top: 10px; --md-filled-button-container-height: 36px; }
 }
+
+/* Under the start button: the next short, and the programme. */
+.lobby-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.lobby-links [hidden] {
+  display: none;
+}
+@container (max-width: 480px) {
+  .lobby-links md-text-button {
+    display: none;
+  }
+}

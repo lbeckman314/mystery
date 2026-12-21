@@ -6,7 +6,8 @@
 // only ever see shapes.
 //
 // LocalRoom is the solo version: three demo guests who react at the film's
-// scripted moments, and sometimes join in when you react. A watch party
+// scripted moments (if it has any), now and then in the film's mood, and
+// sometimes join in when you react. A watch party
 // swaps in a Room backed by the server, for example with each guest's
 // { shape, colour } in Yjs awareness and reactions as broadcast messages.
 import { colourFor, yourShape } from "./audience";
@@ -67,8 +68,16 @@ export class LocalRoom implements Room {
       const { t, playing } = clock();
       // Only moments passed in ordinary playback, not ones skipped by a seek.
       if (playing && t > this.last && t - this.last < 1.5) {
-        for (const [at, reaction] of film.moments) {
+        for (const [at, reaction] of film.moments ?? []) {
           if (at > this.last && at <= t) this.burst(reaction);
+        }
+        // Between cues, someone reacts every so often: about every 20
+        // seconds with no script, every minute or so with one.
+        const every = film.moments ? 60 : 20;
+        if (Math.random() < 0.2 / every) {
+          const reaction = film.mood[Math.floor(Math.random() * film.mood.length)];
+          if (film.moments) this.single(reaction);
+          else this.burst(reaction);
         }
       }
       this.last = t;
@@ -125,6 +134,11 @@ export class LocalRoom implements Room {
         );
       }
     }
+  }
+
+  private single(reaction: Reaction) {
+    const guest = this.others[Math.floor(Math.random() * this.others.length)];
+    this.emit(guest.id, reaction);
   }
 
   private emit(id: string, reaction: Reaction) {

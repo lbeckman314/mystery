@@ -226,3 +226,82 @@ html[data-house="dim"] .info {
   padding: 0 8px;
   font-size: 14px;
 }
+
+/* ---------- the programme: every film, as a shelf of shapes ---------- */
+.programme {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 48px 16px 0;
+  transition: opacity 0.6s var(--ease);
+}
+html[data-house="dim"] .programme {
+  opacity: 0.3;
+}
+.programme-title {
+  margin: 0 8px 8px;
+  color: var(--md-sys-color-on-surface);
+  font-size: 32px;
+  font-weight: 700;
+  font-stretch: 120%;
+}
+.shelf-title {
+  margin: 24px 8px 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shelf--shorts {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+.ticket {
+  --seat: var(--seat-1);
+  display: grid;
+  gap: 4px;
+  height: 100%;
+  padding: 16px;
+  border-radius: var(--shape-l, 16px);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 13px;
+  text-decoration: none;
+  transition:
+    background-color 0.2s var(--ease),
+    transform 0.4s var(--spring);
+}
+.ticket:hover {
+  background: var(--md-sys-color-surface-container-high);
+  transform: translateY(-2px);
+}
+.ticket:focus-visible {
+  outline: 3px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+.ticket[aria-current="page"] {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.ticket-shape {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 8px;
+  fill: var(--seat);
+}
+.shelf--shorts .ticket-shape {
+  width: 36px;
+  height: 36px;
+}
+.ticket strong {
+  color: var(--md-sys-color-on-surface);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+}

@@ -22,10 +22,11 @@ Actions once: Settings → Pages → Source → GitHub Actions.
 
 - `index.html`: the theater's markup: the picture, the seat row and
   the controls.
-- `src/films.ts`: the films, and the moments the demo guests react to. Every
-  film must be in the public domain; video streams straight from the
-  Internet Archive, so nothing large lives in this repo. `?film=<id>` picks a
-  film.
+- `src/films.ts`: the programme: seven features and the nine Fleischer
+  Superman shorts. Every film must be in the public domain; video streams
+  straight from the Internet Archive, so nothing large lives in this repo.
+  `?film=<id>` picks a film, and the "Programme" shelf under the theater
+  links to them all.
 - `src/main.ts`: the player: controls, keyboard shortcuts, the seats,
   floating reactions and projector effects (grain, flicker, scratches).
 - `src/playback.ts`: playback state, kept as a reference point ("at time T
@@ -39,6 +40,15 @@ Actions once: Settings → Pages → Source → GitHub Actions.
   one backed by the server.
 - `src/audience.ts`: your shape, which is kept in this browser unless you
   ask for a new one every visit.
+
+## Adding a film
+
+Add an entry to `FILMS` in `src/films.ts`. For `src`, pick an Internet
+Archive copy that is an H.264 MP4 (browsers won't play the older MPEG-4
+derivatives some items have); `ffprobe <url>` will tell you. Give it a
+`mood` (the emoji the demo guests reach for) and, optionally, `moments`:
+scripted `[seconds, emoji]` cues. Shorts with the same `series` play one
+after another.
 
 ## Being a shape
 

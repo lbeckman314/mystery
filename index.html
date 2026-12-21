@@ -76,6 +76,12 @@
                 </md-icon>
                 <span data-start-label>Take your seat</span>
               </md-filled-button>
+              <div class="lobby-links">
+                <md-filled-tonal-button data-next hidden>
+                  <span data-next-label>Next short</span>
+                </md-filled-tonal-button>
+                <md-text-button href="#programme">Choose another film</md-text-button>
+              </div>
             </div>
           </div>
 
@@ -226,6 +232,14 @@
         </div>
       </div>
     </main>
+
+    <section class="programme" id="programme" aria-labelledby="programme-title">
+      <h2 class="programme-title" id="programme-title">Programme</h2>
+      <h3 class="shelf-title">Features</h3>
+      <ul class="shelf" data-shelf="feature"></ul>
+      <h3 class="shelf-title" data-shelf-title="short">Shorts</h3>
+      <ul class="shelf shelf--shorts" data-shelf="short"></ul>
+    </section>
 
     <section class="info" id="about">
       <div class="cards">

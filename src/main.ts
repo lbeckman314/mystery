@@ -4,6 +4,8 @@
 // solo versions later. Everyone in the audience is a shape (shapes.ts), and
 // all anyone can do is react with emoji.
 import "@material/web/button/filled-button.js";
+import "@material/web/button/filled-tonal-button.js";
+import "@material/web/button/text-button.js";
 import "@material/web/chips/chip-set.js";
 import "@material/web/chips/filter-chip.js";
 import "@material/web/icon/icon.js";
@@ -170,12 +172,17 @@ function initTheater(root: HTMLElement, film: Film): () => void {
   }
 
   const lobbyKicker = $<HTMLElement>("[data-lobby-kicker]");
+  // Shorts say which series they're from: "Now showing · Superman".
+  const seriesName = film.series?.split(",")[0];
+  const nowShowing = seriesName ? `Now showing · ${seriesName}` : "Now showing";
+  lobbyKicker.textContent = nowShowing;
   const startLabel = $<HTMLElement>("[data-start-label]");
   function start() {
     if (root.dataset.state === "ended") {
       session.dispatch({ type: "seek", position: 0 });
-      lobbyKicker.textContent = "Now showing";
+      lobbyKicker.textContent = nowShowing;
       startLabel.textContent = "Take your seat";
+      nextButton.hidden = true;
     }
     root.dataset.state = "show";
     setHouse("dim");
@@ -247,7 +254,16 @@ function initTheater(root: HTMLElement, film: Film): () => void {
     setHouse("up");
     lobbyKicker.textContent = "Thanks for watching";
     startLabel.textContent = "Watch again";
+    if (next) nextButton.hidden = false;
   };
+  // In a series, the end of one short offers the next.
+  const series = film.series ? FILMS.filter((f) => f.series === film.series) : [];
+  const next = series[series.indexOf(film) + 1];
+  const nextButton = $<HTMLElement>("[data-next]");
+  if (next) {
+    nextButton.setAttribute("href", `?film=${next.id}`);
+    $<HTMLElement>("[data-next-label]").textContent = `Next: ${next.title}`;
+  }
   video.addEventListener("ended", onEnded);
 
   let scrubbing = false;
@@ -680,10 +696,57 @@ if (brand) {
 // Pick the film from ?film=<id>, falling back to the first one.
 const filmId = new URLSearchParams(location.search).get("film");
 const film = FILMS.find((f) => f.id === filmId) ?? FILMS[0];
-document.title = `${film.title} · mystery`;
+document.title = film.series
+  ? `${film.series.split(",")[0]}: ${film.title} · mystery`
+  : `${film.title} · mystery`;
 for (const el of document.querySelectorAll<HTMLElement>("[data-about]")) {
   const key = el.dataset.about as keyof Film;
   if (el instanceof HTMLAnchorElement) el.href = String(film[key]);
   else el.textContent = String(film[key]);
 }
+
+// The programme: every film, as a shelf of shapes.
+const TICKET_SHAPES: ShapeName[] = [
+  "cookie9",
+  "sunny",
+  "clover4",
+  "pentagon",
+  "puffy",
+  "arch",
+  "flower",
+  "heart",
+  "cookie6",
+  "slanted",
+  "burst",
+  "ghost",
+  "clover8",
+  "fan",
+  "softBurst",
+  "diamond",
+];
+FILMS.forEach((f, i) => {
+  const shelf = document.querySelector<HTMLElement>(`[data-shelf="${f.kind}"]`);
+  if (!shelf) return;
+  const li = document.createElement("li");
+  const link = document.createElement("a");
+  link.className = "ticket";
+  link.href = `?film=${f.id}`;
+  if (f === film) link.setAttribute("aria-current", "page");
+  seatColours(link, (i % 6) + 1);
+  const shape = TICKET_SHAPES[i % TICKET_SHAPES.length];
+  const { svg, view } = shapeSvg(shape, "ticket-shape");
+  const title = document.createElement("strong");
+  title.textContent = f.title;
+  const meta = document.createElement("span");
+  meta.textContent = f === film ? "Now showing" : `${f.year} · ${f.runtime}`;
+  link.append(svg, title, meta);
+  link.addEventListener("mouseenter", () => view.morphTo(popShape(shape), 450));
+  link.addEventListener("mouseleave", () => view.morphTo(shape, 450));
+  li.append(link);
+  shelf.append(li);
+});
+const series = FILMS.find((f) => f.kind === "short")?.series;
+const shortsTitle = document.querySelector<HTMLElement>('[data-shelf-title="short"]');
+if (series && shortsTitle) shortsTitle.textContent = `Shorts: ${series}`;
+
 initTheater(document.querySelector<HTMLElement>("[data-theater]")!, film);
