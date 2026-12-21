@@ -6,13 +6,17 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "theme": "esbuild scripts/theme.mjs --bundle --platform=node --format=esm --log-level=warning --outfile=node_modules/.cache/theme.mjs && node node_modules/.cache/theme.mjs"
   },
   "devDependencies": {
+    "@material/material-color-utilities": "^0.4.0",
+    "esbuild": "^0.28.2",
     "typescript": "^5.9.3",
     "vite": "^7.0.0"
   },
   "dependencies": {
-    "@fontsource/limelight": "^5.3.1"
+    "@fontsource-variable/roboto-flex": "^5.3.2",
+    "@material/web": "^2.5.0"
   }
 }

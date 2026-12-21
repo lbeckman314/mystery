@@ -1,14 +1,23 @@
-/* The page around the theater: the auditorium fills the window, and the
-   film's details sit below it, in the same deco dress. */
-@import "@fontsource/limelight/latin-400.css";
+/* The page: Material 3 tokens, the top app bar, and the cards below the
+   theater. Colours come from theme.css (generated); type is Roboto Flex,
+   using its width axis for the expressive display styles. */
+@import "@fontsource-variable/roboto-flex/wdth.css";
+@import "./theme.css";
 
 :root {
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --display: "Limelight", Georgia, serif;
-  --gold: #e7b04a;
-  --gold-soft: #d8c7a2;
-  --wall: #0b0507;
+  --font: "Roboto Flex Variable", system-ui, sans-serif;
+  --md-ref-typeface-brand: var(--font);
+  --md-ref-typeface-plain: var(--font);
+  /* M3 shape scale. */
+  --shape-xs: 4px;
+  --shape-s: 8px;
+  --shape-m: 12px;
+  --shape-l: 16px;
+  --shape-xl: 28px;
+  --shape-xxl: 48px;
+  /* M3 expressive motion: a spatial spring that overshoots a little. */
+  --spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
   color-scheme: dark;
 }
 
@@ -17,7 +26,7 @@
 }
 
 html {
-  background: var(--wall);
+  background: var(--md-sys-color-surface);
   scroll-behavior: smooth;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -28,12 +37,13 @@ html {
 
 body {
   margin: 0;
-  color: #ece6e0;
-  font: 17px/1.6 var(--sans);
+  color: var(--md-sys-color-on-surface);
+  font: 400 16px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
 }
 
 a {
-  color: var(--gold);
+  color: var(--md-sys-color-primary);
 }
 
 .sr-only {
@@ -47,92 +57,157 @@ a {
 
 kbd {
   display: inline-block;
-  min-width: 1.7em;
-  padding: 0 0.4em;
-  border: 1px solid rgba(231, 176, 74, 0.35);
-  border-bottom-width: 2px;
-  border-radius: 5px;
-  background: #1a1012;
-  color: #f3e6cf;
-  font: 0.82em/1.7 var(--mono);
+  min-width: 1.9em;
+  padding: 0 0.45em;
+  border-radius: var(--shape-s);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+  font: 500 0.8em/1.9 var(--font);
   text-align: center;
 }
 
-/* ---------- below the fold: about the film ---------- */
-.info {
+/* ---------- top app bar ---------- */
+.app-bar {
   position: relative;
-  padding: 56px 24px 40px;
-  background:
-    linear-gradient(rgba(11, 5, 7, 0.92), rgba(11, 5, 7, 0.97)),
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 38px,
-      rgba(231, 176, 74, 0.06) 38px 40px
-    );
-  border-top: 2px solid rgba(231, 176, 74, 0.5);
-  transition: opacity 2s;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  padding: 0 8px 0 16px;
+  transition: opacity 0.6s var(--ease);
 }
-/* A deco diamond on the border. */
-.info::before {
-  content: "";
-  position: absolute;
-  top: -9px;
-  left: 50%;
-  width: 16px;
-  height: 16px;
-  background: var(--wall);
-  border: 2px solid rgba(231, 176, 74, 0.7);
-  transform: translateX(-50%) rotate(45deg);
+html[data-house="dim"] .app-bar {
+  opacity: 0.3;
 }
-html[data-house="dim"] .info {
-  opacity: 0.35;
+html[data-house="dim"] .app-bar:hover,
+html[data-house="dim"] .app-bar:focus-within {
+  opacity: 1;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--md-sys-color-on-surface);
+  text-decoration: none;
+}
+.brand-mark svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+  fill: var(--md-sys-color-primary);
+  transition: transform 0.6s var(--spring);
+}
+.brand:hover .brand-mark svg {
+  transform: rotate(45deg) scale(1.08);
+}
+.brand-word {
+  font-size: 22px;
+  font-weight: 650;
+  font-stretch: 130%;
+  letter-spacing: -0.01em;
 }
 
-.info-inner {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 24px 64px;
-  max-width: 1000px;
-  margin: 0 auto;
-  color: #cdbfb8;
+/* ---------- below the theater ---------- */
+.info {
+  padding: 48px 16px 32px;
+  transition: opacity 0.6s var(--ease);
 }
-@media (max-width: 760px) {
-  .info-inner {
+html[data-house="dim"] .info {
+  opacity: 0.3;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+@media (max-width: 900px) {
+  .cards {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.card {
+  padding: 24px;
+  border-radius: var(--shape-xl);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface-variant);
+}
+.card--film {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+.card--film a {
+  color: inherit;
+  font-weight: 600;
+}
+.card-kicker {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.card h2 {
+  margin: 0 0 8px;
+  font-size: 32px;
+  font-weight: 700;
+  font-stretch: 120%;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.card p {
+  margin: 0 0 12px;
+}
+.card-note {
+  font-size: 14px;
+}
 
-.info h2 {
-  margin: 0 0 0.4em;
-  color: var(--gold);
-  font: 400 1.5rem var(--display);
-  letter-spacing: 0.04em;
+.members {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
 }
-.info p {
-  margin: 0 0 1.4em;
+.members li {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 0 12px;
+  align-items: center;
 }
-.info strong,
-.info em {
-  color: #f3e9e0;
+.members svg {
+  grid-row: span 2;
+  width: 40px;
+  height: 40px;
+  fill: var(--seat);
+}
+.members strong {
+  color: var(--md-sys-color-on-surface);
+  font-weight: 600;
+}
+.members span {
+  font-size: 14px;
 }
 
 .keys {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 8px 16px;
+  gap: 10px 16px;
   margin: 0;
+  font-size: 14px;
 }
 .keys dt {
   white-space: nowrap;
 }
 .keys dd {
   margin: 0;
+  align-self: center;
 }
 
 .info footer {
-  max-width: 1000px;
-  margin: 32px auto 0;
-  padding-top: 20px;
-  border-top: 1px solid rgba(231, 176, 74, 0.15);
-  font-size: 0.9rem;
+  max-width: 1120px;
+  margin: 24px auto 0;
+  padding: 0 8px;
+  font-size: 14px;
 }

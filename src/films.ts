@@ -31,9 +31,9 @@ export type Film = {
 };
 
 export const SPEAKERS: Record<Speaker, { name: string; blurb: string }> = {
-  ada: { name: "Ada", blurb: "Hair in a bun, opinions in order." },
-  mort: { name: "Mort", blurb: "Wears a hat indoors. Has seen it all." },
-  pip: { name: "Pip", blurb: "A cat. Here for the warmth of the projector." },
+  ada: { name: "Ada", blurb: "A little spiky. Opinions in order." },
+  mort: { name: "Mort", blurb: "Square. Has seen it all, twice." },
+  pip: { name: "Pip", blurb: "Soft all round. Here for the warmth of the projector." },
 };
 
 export const FILMS: Film[] = [

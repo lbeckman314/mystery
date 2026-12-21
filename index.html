@@ -5,251 +5,156 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Public domain films, with commentary from the cheap seats."
+      content="Public domain films, with commentary from the audience."
     />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#0b0507" />
+    <meta name="theme-color" content="#141218" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="mystery" />
     <meta
       property="og:description"
-      content="Public domain films, with commentary from the cheap seats."
+      content="Public domain films, with commentary from the audience."
     />
     <meta property="og:url" content="https://liambeckman.com/mystery/" />
     <meta property="og:image" content="https://liambeckman.com/mystery/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link
       rel="icon"
-      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍿</text></svg>"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path fill='%23cfbdfe' d='M50 2c6 0 9 9 15 11s14-3 18 2 0 13 2 19 11 10 11 16-9 9-11 15 3 14-2 18-13 0-19 2-10 11-16 11-9-9-15-11-14 3-18-2 0-13-2-19S2 56 2 50s9-9 11-15-3-14 2-18 13 0 19-2S44 2 50 2z'/></svg>"
     />
     <title>mystery</title>
   </head>
   <body>
+    <header class="app-bar">
+      <a class="brand" href="./" aria-label="mystery, home">
+        <span class="brand-mark" data-brand></span>
+        <span class="brand-word">mystery</span>
+      </a>
+      <md-icon-button href="#about" aria-label="About this film">
+        <md-icon>
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M11 17h2v-6h-2zm1-8q.43 0 .71-.29T13 8t-.29-.71T12 7t-.71.29T11 8t.29.71T12 9m0 13q-2.07 0-3.9-.79t-3.17-2.14-2.14-3.17T2 12t.79-3.9 2.14-3.17T8.1 2.79 12 2t3.9.79 3.17 2.14 2.14 3.17T22 12t-.79 3.9-2.14 3.17-3.17 2.14T12 22"
+            />
+          </svg>
+        </md-icon>
+      </md-icon-button>
+    </header>
+
     <main
       class="theater"
       data-theater
       data-state="lobby"
       data-playing="false"
-      data-effects="true"
+      data-effects="false"
     >
       <h1 class="sr-only">mystery</h1>
       <div class="stage">
-        <div class="screen">
-          <div class="picture">
-            <video playsinline preload="metadata"></video>
-            <canvas
-              class="fx fx-grain"
-              width="160"
-              height="120"
-              aria-hidden="true"
-            ></canvas>
-            <div class="fx fx-flicker" aria-hidden="true"></div>
-            <div class="fx fx-dust" aria-hidden="true"></div>
-            <div class="fx fx-vignette" aria-hidden="true"></div>
-            <div class="leader" data-leader hidden aria-hidden="true">
-              <span class="leader-cross"></span>
-              <span class="leader-ring"></span>
-              <span class="leader-num" data-leader-num>3</span>
-            </div>
-            <div class="intermission" aria-hidden="true">
-              <p class="intermission-title">Intermission</p>
-              <p class="intermission-hint">Press play to resume</p>
-            </div>
-            <div class="status" data-status hidden>
-              <svg class="reel" viewBox="0 0 48 48" aria-hidden="true">
-                <circle cx="24" cy="24" r="21"></circle>
-                <circle cx="24" cy="12" r="5"></circle>
-                <circle cx="24" cy="36" r="5"></circle>
-                <circle cx="12" cy="24" r="5"></circle>
-                <circle cx="36" cy="24" r="5"></circle>
-                <circle cx="24" cy="24" r="2.5"></circle>
-              </svg>
-              <span data-status-text></span>
+        <div class="picture">
+          <video playsinline preload="metadata"></video>
+          <canvas
+            class="fx fx-grain"
+            width="160"
+            height="120"
+            aria-hidden="true"
+          ></canvas>
+          <div class="fx fx-flicker" aria-hidden="true"></div>
+          <div class="fx fx-dust" aria-hidden="true"></div>
+          <div class="fx fx-vignette" aria-hidden="true"></div>
+
+          <!-- Before the film, and after it. -->
+          <div class="lobby" data-lobby>
+            <div class="lobby-shapes" data-lobby-shapes aria-hidden="true"></div>
+            <div class="lobby-text">
+              <p class="lobby-kicker" data-lobby-kicker>Now showing</p>
+              <h2 class="lobby-title" data-film-title></h2>
+              <p class="lobby-meta" data-film-meta></p>
+              <p class="lobby-blurb" data-film-blurb></p>
+              <md-filled-button class="start-btn" data-action="start" has-icon>
+                <md-icon slot="icon">
+                  <svg viewBox="0 0 24 24"><path d="M8 19V5l11 7z" /></svg>
+                </md-icon>
+                <span data-start-label>Take your seat</span>
+              </md-filled-button>
             </div>
           </div>
-        </div>
 
-        <div class="beam" aria-hidden="true"></div>
-
-        <div class="curtain curtain--left" aria-hidden="true"></div>
-        <div class="curtain curtain--right" aria-hidden="true"></div>
-        <div class="valance" aria-hidden="true"></div>
-        <div class="footlights" aria-hidden="true"></div>
-        <span class="sconce sconce--left" aria-hidden="true"></span>
-        <span class="sconce sconce--right" aria-hidden="true"></span>
-
-        <div class="lobby" data-lobby>
-          <p class="lobby-brand">mystery</p>
-          <div class="marquee">
-            <p class="marquee-now">Now showing</p>
-            <h2 class="marquee-title" data-film-title></h2>
-            <p class="marquee-meta" data-film-meta></p>
+          <!-- A countdown over the film's black opening. -->
+          <div class="countdown" data-leader hidden aria-hidden="true">
+            <svg viewBox="0 0 100 100"><path data-leader-shape /></svg>
+            <span data-leader-num>3</span>
           </div>
-          <p class="lobby-blurb" data-film-blurb></p>
-          <button class="seat-btn" type="button" data-action="start">
-            Take your seat
+
+          <!-- Paused: a big play button. -->
+          <button
+            type="button"
+            class="paused"
+            data-action="toggle"
+            aria-label="Resume"
+            tabindex="-1"
+          >
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <path data-paused-shape />
+            </svg>
+            <svg class="paused-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 19V5l11 7z" />
+            </svg>
           </button>
-          <p class="lobby-cast">With commentary from Ada, Mort and Pip.</p>
+
+          <!-- Loading: Material's morphing-shape indicator. -->
+          <div class="loading" data-status hidden>
+            <span class="loading-indicator" aria-hidden="true">
+              <svg viewBox="0 0 100 100"><path data-loading-shape /></svg>
+            </span>
+            <span data-status-text></span>
+          </div>
+
+          <form class="writer" data-writer hidden>
+            <div class="writer-head">
+              <p>Riff at <strong data-writer-time>0:00</strong></p>
+              <div
+                class="who"
+                role="radiogroup"
+                aria-label="Who says it"
+                data-writer-who
+              ></div>
+            </div>
+            <div class="writer-row">
+              <md-outlined-text-field
+                data-writer-text
+                label="Say something about this scene"
+                maxlength="140"
+              ></md-outlined-text-field>
+              <md-text-button type="button" data-action="write-cancel"
+                >Cancel</md-text-button
+              >
+              <md-filled-button type="submit">Save</md-filled-button>
+            </div>
+            <p class="writer-foot">
+              <span data-mine-count>0 riffs</span> of your own, kept in this
+              browser.
+              <md-text-button type="button" data-action="export"
+                >Export JSON</md-text-button
+              >
+              <md-text-button type="button" data-action="clear-mine"
+                >Delete mine</md-text-button
+              >
+            </p>
+          </form>
         </div>
 
-        <div class="bubbles" aria-live="polite">
-          <div class="bubble" data-bubble="ada">
-            <span class="bubble-name">Ada</span>
-            <span class="bubble-text"></span>
-          </div>
-          <div class="bubble" data-bubble="mort">
-            <span class="bubble-name">Mort</span>
-            <span class="bubble-text"></span>
-          </div>
-          <div class="bubble" data-bubble="pip">
-            <span class="bubble-name">Pip</span>
-            <span class="bubble-text"></span>
-          </div>
-        </div>
-
-        <svg
-          class="row"
-          viewBox="0 0 1600 300"
-          preserveAspectRatio="xMidYMax meet"
-          aria-hidden="true"
-        >
-          <defs>
-            <!-- Light from the screen catching the top edges of the row.
-                 The overlapping shapes leave faint antialiasing seams, so
-                 the alpha is made solid first and the whole row is
-                 repainted in one colour; the rim is that alpha minus
-                 itself shifted down, tinted. -->
-            <filter id="rimlight" x="-5%" y="-10%" width="110%" height="120%">
-              <feComponentTransfer in="SourceAlpha" result="solid">
-                <feFuncA type="linear" slope="3"></feFuncA>
-              </feComponentTransfer>
-              <feFlood flood-color="#08070a"></feFlood>
-              <feComposite in2="solid" operator="in" result="body"></feComposite>
-              <feOffset in="solid" dy="3" result="down"></feOffset>
-              <feComposite
-                in="solid"
-                in2="down"
-                operator="out"
-                result="edge"
-              ></feComposite>
-              <feGaussianBlur
-                in="edge"
-                stdDeviation="0.8"
-                result="soft"
-              ></feGaussianBlur>
-              <feFlood class="rim-color"></feFlood>
-              <feComposite in2="soft" operator="in" result="rim"></feComposite>
-              <feMerge>
-                <feMergeNode in="body"></feMergeNode>
-                <feMergeNode in="rim"></feMergeNode>
-              </feMerge>
-            </filter>
-          </defs>
-
-          <g filter="url(#rimlight)">
-            <!-- Ada: a cloud of curly hair, with a pencil stuck in it. -->
-            <g class="rider" data-rider="ada">
-              <path d="M460,300 Q466,186 560,180 Q654,186 660,300 Z"></path>
-              <g class="head">
-                <rect x="540" y="170" width="40" height="34"></rect>
-                <path d="M604,54 L646,16" stroke-width="9" class="stroke"></path>
-                <ellipse cx="560" cy="140" rx="46" ry="52"></ellipse>
-                <circle cx="508" cy="128" r="28"></circle>
-                <circle cx="516" cy="92" r="30"></circle>
-                <circle cx="546" cy="68" r="31"></circle>
-                <circle cx="582" cy="70" r="31"></circle>
-                <circle cx="608" cy="96" r="29"></circle>
-                <circle cx="614" cy="130" r="26"></circle>
-                <circle cx="510" cy="160" r="20"></circle>
-                <circle cx="612" cy="160" r="19"></circle>
-              </g>
-            </g>
-
-            <!-- Mort: broad shoulders, and a hat he will not take off. -->
-            <g class="rider" data-rider="mort">
-              <path d="M750,300 Q758,178 880,172 Q1002,178 1010,300 Z"></path>
-              <g class="head">
-                <rect x="860" y="170" width="40" height="34"></rect>
-                <ellipse cx="880" cy="140" rx="52" ry="56"></ellipse>
-                <path
-                  d="M826,104 Q828,48 856,44 Q880,58 904,44 Q932,48 934,104 Z"
-                ></path>
-                <ellipse cx="880" cy="104" rx="96" ry="14"></ellipse>
-              </g>
-            </g>
-
-            <!-- The row of seats, drawn over the riders' backs. -->
-            <g class="seats">
-              <rect x="10" y="196" width="140" height="130" rx="30"></rect>
-              <rect x="170" y="196" width="140" height="130" rx="30"></rect>
-              <rect x="330" y="196" width="140" height="130" rx="30"></rect>
-              <rect x="490" y="196" width="140" height="130" rx="30"></rect>
-              <rect x="650" y="196" width="140" height="130" rx="30"></rect>
-              <rect x="810" y="196" width="140" height="130" rx="30"></rect>
-              <rect x="970" y="196" width="140" height="130" rx="30"></rect>
-              <rect x="1130" y="196" width="140" height="130" rx="30"></rect>
-              <rect x="1290" y="196" width="140" height="130" rx="30"></rect>
-              <rect x="1450" y="196" width="140" height="130" rx="30"></rect>
-            </g>
-
-            <!-- Pip: a cat, sitting on top of a seat back. -->
-            <g class="rider" data-rider="pip">
-              <path
-                class="tail stroke"
-                d="M1234,200 C1292,210 1302,158 1274,146"
-                stroke-width="12"
-                fill="none"
-              ></path>
-              <ellipse cx="1200" cy="168" rx="40" ry="36"></ellipse>
-              <g class="head">
-                <circle cx="1200" cy="118" r="33"></circle>
-                <path d="M1171,108 L1175,70 L1196,94 Z"></path>
-                <path d="M1204,94 L1225,70 L1229,108 Z"></path>
-              </g>
-            </g>
-          </g>
-        </svg>
-
-        <form class="writer" data-writer hidden>
-          <p class="writer-head">Riff at <strong data-writer-time>0:00</strong></p>
-          <div class="writer-row">
-            <select data-writer-who aria-label="Who says it">
-              <option value="ada">Ada</option>
-              <option value="mort">Mort</option>
-              <option value="pip">Pip</option>
-            </select>
-            <input
-              type="text"
-              data-writer-text
-              maxlength="140"
-              placeholder="Say something about this scene…"
-              aria-label="Riff"
-              required
-            />
-            <button type="submit" class="ctl ctl-text ctl-primary">Save</button>
-            <button type="button" class="ctl ctl-text" data-action="write-cancel">
-              Cancel
-            </button>
-          </div>
-          <p class="writer-foot">
-            <span data-mine-count>0 riffs</span> of your own, kept in this
-            browser.
-            <button type="button" class="link-btn" data-action="export">
-              Export JSON
-            </button>
-            <button type="button" class="link-btn" data-action="clear-mine">
-              Delete mine
-            </button>
-          </p>
-        </form>
+        <div class="audience" data-audience></div>
+        <div class="bubbles" data-bubbles aria-live="polite"></div>
       </div>
 
-      <div class="transport" data-controls>
-        <div class="seek">
+      <div class="transport">
+        <div class="seek" data-seek-box>
           <div class="seek-track" aria-hidden="true">
-            <div class="seek-buffer" data-buffer></div>
-            <div class="seek-fill"></div>
-            <div class="seek-ticks" data-ticks></div>
+            <span class="seek-inactive"></span>
+            <span class="seek-buffer"></span>
+            <span class="seek-active"></span>
+            <span class="seek-ticks" data-ticks></span>
+            <span class="seek-handle"></span>
           </div>
           <input
             type="range"
@@ -268,38 +173,41 @@
 
         <div class="bar">
           <div class="bar-group">
-            <button
-              type="button"
-              class="ctl"
+            <md-filled-icon-button
               data-action="toggle"
               aria-label="Play"
               title="Play or pause (Space)"
             >
-              <svg viewBox="0 0 24 24" class="i-play" aria-hidden="true">
-                <path d="M7 4.5v15l12-7.5z"></path>
-              </svg>
-              <svg viewBox="0 0 24 24" class="i-pause" aria-hidden="true">
-                <path d="M6 4h4v16H6zM14 4h4v16h-4z"></path>
-              </svg>
-            </button>
-            <button
-              type="button"
-              class="ctl"
+              <md-icon class="i-play">
+                <svg viewBox="0 0 24 24"><path d="M8 19V5l11 7z" /></svg>
+              </md-icon>
+              <md-icon class="i-pause">
+                <svg viewBox="0 0 24 24">
+                  <path d="M14 19V5h4v14zm-8 0V5h4v14z" />
+                </svg>
+              </md-icon>
+            </md-filled-icon-button>
+            <md-icon-button
               data-action="mute"
               aria-label="Mute"
               title="Mute (M)"
             >
-              <svg viewBox="0 0 24 24" class="i-line i-vol" aria-hidden="true">
-                <path
-                  d="M4 9h4l5-4v14l-5-4H4zM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"
-                ></path>
-              </svg>
-              <svg viewBox="0 0 24 24" class="i-line i-mute" aria-hidden="true">
-                <path d="M4 9h4l5-4v14l-5-4H4zM16 9l6 6M22 9l-6 6"></path>
-              </svg>
-            </button>
-            <input
-              type="range"
+              <md-icon class="i-vol">
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M14 20.73v-2.05q2.25-.65 3.63-2.5T19 12t-1.37-4.17T14 5.32V3.27q3.1.7 5.05 3.14T21 12t-1.95 5.6T14 20.72ZM3 15V9h4l5-5v16l-5-5zm11 1V7.95q1.18.55 1.84 1.65T16.5 12q0 1.28-.66 2.36T14 16"
+                  />
+                </svg>
+              </md-icon>
+              <md-icon class="i-mute">
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="m19.8 22.6-3.03-3.03q-.62.4-1.33.69t-1.44.47v-2.05q.35-.13.69-.25t.64-.3L12 14.8V20l-5-5H3V9h3.2L1.4 4.2l1.4-1.4 18.4 18.4zm-.2-5.8-1.45-1.45q.43-.78.64-1.63t.21-1.75q0-2.35-1.37-4.2T14 5.33V3.27q3.1.7 5.05 3.14T21 12q0 1.33-.36 2.55t-1.04 2.25m-3.35-3.35L14 11.2V7.95q1.18.55 1.84 1.65T16.5 12q0 .38-.06.73t-.19.72M12 9.2 9.4 6.6 12 4z"
+                  />
+                </svg>
+              </md-icon>
+            </md-icon-button>
+            <md-slider
               class="volume"
               min="0"
               max="1"
@@ -307,7 +215,7 @@
               value="1"
               data-volume
               aria-label="Volume"
-            />
+            ></md-slider>
             <span class="time">
               <span data-time>0:00</span>
               <span class="time-sep">/</span>
@@ -316,86 +224,78 @@
           </div>
 
           <div class="bar-group">
-            <button
-              type="button"
-              class="ctl ctl-text"
-              data-action="riffs"
-              aria-pressed="true"
-              title="Riffs on or off (C)"
-            >
-              Riffs
-            </button>
-            <button
-              type="button"
-              class="ctl ctl-text"
-              data-action="effects"
-              aria-pressed="true"
-              title="Projector effects on or off (E)"
-            >
-              Film FX
-            </button>
-            <button
-              type="button"
-              class="ctl ctl-text"
+            <md-chip-set>
+              <md-filter-chip
+                label="Riffs"
+                selected
+                data-action="riffs"
+                title="Riffs on or off (C)"
+              ></md-filter-chip>
+              <md-filter-chip
+                label="Film effects"
+                data-action="effects"
+                title="Old film grain and flicker (E)"
+              ></md-filter-chip>
+            </md-chip-set>
+            <md-filled-tonal-button
               data-action="write"
               title="Write a riff at this moment (R)"
+              has-icon
             >
-              + Riff
-            </button>
-            <button
-              type="button"
-              class="ctl"
-              data-action="about"
-              aria-label="About this film"
-              title="About this film"
-            >
-              <svg viewBox="0 0 24 24" class="i-line" aria-hidden="true">
-                <circle cx="12" cy="12" r="9"></circle>
-                <path d="M12 11v6M12 7.5v.01"></path>
-              </svg>
-            </button>
-            <button
-              type="button"
-              class="ctl"
+              <md-icon slot="icon">
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M5 19h1.43L16.2 9.23 14.78 7.8 5 17.58zm-2 2v-4.25L16.2 3.58q.3-.28.66-.43t.77-.15.78.15.67.45L20.43 5q.3.28.44.65T21 6.4q0 .4-.14.76t-.43.66L7.25 21z"
+                  />
+                </svg>
+              </md-icon>
+              Riff
+            </md-filled-tonal-button>
+            <md-icon-button
               data-action="fullscreen"
               aria-label="Full screen"
               title="Full screen (F)"
             >
-              <svg viewBox="0 0 24 24" class="i-line" aria-hidden="true">
-                <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"></path>
-              </svg>
-            </button>
+              <md-icon>
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M3 21v-5h2v3h3v2zm13 0v-2h3v-3h2v5zM3 8V3h5v2H5v3zm16 0V5h-3V3h5v5z"
+                  />
+                </svg>
+              </md-icon>
+            </md-icon-button>
           </div>
         </div>
       </div>
-
     </main>
 
     <section class="info" id="about">
-      <div class="info-inner">
-        <div>
-          <h2>About the film</h2>
+      <div class="cards">
+        <article class="card card--film">
+          <p class="card-kicker">About the film</p>
+          <h2 data-about="title"></h2>
           <p>
-            <em data-about="title"></em> (<span data-about="year"></span>),
-            directed by <span data-about="director"></span>.
+            <span data-about="year"></span> · directed by
+            <span data-about="director"></span>
+          </p>
+          <p>
             <span data-about="rights"></span> It streams from the
             <a data-about="sourcePage">Internet Archive</a>.
           </p>
-          <h2>The cheap seats</h2>
-          <p>
-            <strong>Ada</strong> keeps her hair up and her opinions sharp.
-            <strong>Mort</strong> wears a hat indoors and has seen it all.
-            <strong>Pip</strong> is a cat, here for the warmth of the
-            projector.
+        </article>
+
+        <article class="card card--audience">
+          <p class="card-kicker">The audience</p>
+          <ul class="members" data-members></ul>
+          <p class="card-note">
+            Write riffs of your own with <kbd>R</kbd>. They're kept in this
+            browser and marked on the seek bar; export them as JSON to keep or
+            share them.
           </p>
-          <p>
-            Write riffs of your own with <kbd>R</kbd>. They're saved in this
-            browser and marked in white on the seek bar; export them as JSON to
-            keep or share them.
-          </p>
-        </div>
-        <div>
-          <h2>Controls</h2>
+        </article>
+
+        <article class="card card--keys">
+          <p class="card-kicker">Shortcuts</p>
           <dl class="keys">
             <dt><kbd>Space</kbd> <kbd>K</kbd></dt>
             <dd>Play or pause</dd>
@@ -404,15 +304,15 @@
             <dt><kbd>J</kbd> <kbd>L</kbd></dt>
             <dd>Back or ahead 10 seconds</dd>
             <dt><kbd>R</kbd></dt>
-            <dd>Write a riff at this moment</dd>
+            <dd>Write a riff here</dd>
             <dt><kbd>C</kbd></dt>
             <dd>Riffs on or off</dd>
             <dt><kbd>E</kbd></dt>
-            <dd>Projector effects on or off</dd>
+            <dd>Film effects on or off</dd>
             <dt><kbd>F</kbd> <kbd>M</kbd></dt>
             <dd>Full screen, mute</dd>
           </dl>
-        </div>
+        </article>
       </div>
       <footer>
         <a href="https://liambeckman.com">liambeckman.com</a>

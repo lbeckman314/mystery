@@ -1,8 +1,8 @@
 # mystery
 
-Public domain films with commentary from the cheap seats. A film plays on a
-screen between red curtains, and three silhouettes in the row in front (Ada,
-Mort and Pip, the cat) riff on it in speech bubbles. You can write riffs of
+Public domain films with commentary from the cheap seats. A film plays with an
+audience of shapes in the row below it (Ada, Mort, Pip and you), who riff on
+it in speech bubbles. You can write riffs of
 your own, too.
 
 Live at <https://liambeckman.com/mystery/>.
@@ -21,13 +21,14 @@ Actions once: Settings → Pages → Source → GitHub Actions.
 
 ## How it's put together
 
-- `index.html`: the theater's markup: curtains, screen, the seat row (an
-  inline SVG) and the controls.
+- `index.html`: the theater's markup: the picture, the seat row and
+  the controls.
 - `src/films.ts`: the films and their riff tracks. Every film must be in the
   public domain; video streams straight from the Internet Archive, so nothing
   large lives in this repo. `?film=<id>` picks a film.
 - `src/main.ts`: the player: controls, keyboard shortcuts, riff bubbles,
-  projector effects (grain, flicker, scratches) and the riff writer.
+  projector effects (grain, flicker, scratches), the seats and the riff
+  writer.
 - `src/playback.ts`: playback state, kept as a reference point ("at time T
   the film was at P, playing or not") behind a `Session` interface. The solo
   `LocalSession` can be swapped for a shared one (say Yjs over PartyKit) to
@@ -35,21 +36,26 @@ Actions once: Settings → Pages → Source → GitHub Actions.
 
 ## The look
 
-A movie palace: the page is the auditorium. Taking a seat dims the house
-lights, parts the curtains and runs a 3-2-1 countdown leader; pausing
-brings the lights up halfway for an intermission, and at the end the
-curtains close and the lights come up. The film gets projector effects
-(grain, flicker, scratches, a slight gate weave and a beam through the
-dark), which <kbd>E</kbd> turns off, and which stop for anyone whose
-system asks for reduced motion.
+Material 3, dark, from a lavender seed. Everyone in the audience is a
+shape from the M3 expressive set: Ada is a sunny, Mort a rounded square,
+Pip a scalloped cookie, and you get one at random (click your seat to
+pick another). When someone talks, their shape morphs and pops up a
+speech bubble. The countdown, pause button and loading indicator are
+shape morphs too. Projector effects (grain, flicker, scratches) are
+still there behind the "Film effects" chip, off by default.
 
-`src/theater.css` holds the auditorium, `src/page.css` the page below it,
-and the marquee face is [Limelight](https://fonts.google.com/specimen/Limelight),
-bundled from `@fontsource/limelight`. `public/og.jpg` is the link preview.
+- `src/shapes.ts` draws and morphs the shapes (no dependencies).
+- `src/audience.ts` says who sits where and in which shapes.
+- Controls are [Material Web](https://github.com/material-components/material-web)
+  components; the type is Roboto Flex.
+- `src/theme.css` is generated: `npm run theme` rebuilds it from the seed
+  colour in `scripts/theme.mjs` with `@material/material-color-utilities`,
+  including a colour per seat.
+- `public/og.jpg` is the link preview.
 
 ## Writing riffs
 
-Press <kbd>R</kbd> (or "+ Riff") to write a riff at the current moment. Your
+Press <kbd>R</kbd> (or the "Riff" button) to write a riff at the current moment. Your
 riffs are saved in your browser; "Export JSON" downloads them in the same
 shape `src/films.ts` uses, ready to paste into a film's `riffs` list.
 
