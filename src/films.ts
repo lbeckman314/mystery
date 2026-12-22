@@ -16,14 +16,21 @@ export type Film = {
   blurb: string;
   /** A feature, or a short (which can belong to a series). */
   kind: "feature" | "short";
-  series?: string;
+  series?: Series;
   /** What the demo guests tend to react with, now and then. */
   mood: Reaction[];
   /** Seconds into `src`, and the reaction the demo guests have then. */
   moments?: [number, Reaction][];
 };
 
-const SUPERMAN = "Superman, by Fleischer Studios";
+export type Series = {
+  /** Short, for the lobby and the tab: "Superman". */
+  name: string;
+  /** Who made it, for the programme: "Fleischer Studios". */
+  by: string;
+};
+
+const SUPERMAN: Series = { name: "Superman", by: "Fleischer Studios" };
 const SUPERMAN_RIGHTS =
   "Public domain in the US: Paramount didn't renew its copyright.";
 const superman = (
