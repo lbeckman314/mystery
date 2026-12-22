@@ -30,6 +30,14 @@
         <span class="brand-mark" data-brand></span>
         <span class="brand-word">mystery</span>
       </a>
+      <div class="party recorder" data-recorder hidden>
+        <span class="party-dot" aria-hidden="true"></span>
+        <span class="party-label">
+          Recording · <span data-recorder-count aria-live="polite">0 cues</span>
+        </span>
+        <md-text-button data-recorder-copy>Copy cues</md-text-button>
+        <md-text-button data-recorder-clear>Clear</md-text-button>
+      </div>
       <div class="party" data-party hidden>
         <span class="party-dot" aria-hidden="true"></span>
         <span class="party-label">
@@ -156,6 +164,7 @@
             <span class="seek-inactive"></span>
             <span class="seek-buffer"></span>
             <span class="seek-active"></span>
+            <span class="seek-ticks" data-ticks></span>
             <span class="seek-handle"></span>
           </div>
           <input

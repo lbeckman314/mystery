@@ -27,6 +27,7 @@ import {
 } from "./audience";
 import { FILMS, type Film } from "./films";
 import type { Party } from "./party";
+import { Recorder } from "./recorder";
 import { PARTY_URL, newRoomId, validRoomId } from "./party-link";
 import {
   LocalSession,
@@ -68,6 +69,7 @@ function initTheater(
   root: HTMLElement,
   film: Film,
   party?: Party,
+  recorder?: Recorder,
 ): () => void {
   const $ = <T extends Element>(selector: string) =>
     root.querySelector(selector) as T;
@@ -80,6 +82,7 @@ function initTheater(
   const timeEl = $<HTMLElement>("[data-time]");
   const durationEl = $<HTMLElement>("[data-duration]");
   const status = $<HTMLElement>("[data-status]");
+  const ticks = $<HTMLElement>("[data-ticks]");
   const grain = $<HTMLCanvasElement>(".fx-grain");
   const dust = $<HTMLElement>(".fx-dust");
   const timers: number[] = [];
@@ -363,10 +366,14 @@ function initTheater(
   // ---------- the audience: shapes, and nothing else ----------
   const room: Room = party
     ? new partyLib!.PartyRoom(party)
-    : new LocalRoom(film, () => ({
-        t: video.currentTime,
-        playing: session.getState().playing && root.dataset.state === "show",
-      }));
+    : new LocalRoom(
+        film,
+        () => ({
+          t: video.currentTime,
+          playing: session.getState().playing && root.dataset.state === "show",
+        }),
+        { quiet: !!recorder },
+      );
   type Seat = {
     guest: Guest;
     el: HTMLButtonElement;
@@ -520,6 +527,9 @@ function initTheater(
     }
     tokens -= 1;
     room.react(reaction);
+    if (recorder && root.dataset.state === "show") {
+      recorder.add(video.currentTime, reaction);
+    }
   }
   REACTIONS.forEach((reaction, i) => {
     const button = document.createElement("button");
@@ -551,6 +561,7 @@ function initTheater(
   );
   const unsubscribeGuests = room.onGuests(renderSeats);
   const stopPartyBar = party ? partyBar(party, room) : () => {};
+  const stopRecorderBar = recorder ? recorderBar(recorder, video, ticks) : () => {};
 
   // ---------- old film effects ----------
   const grainCtx = grain.getContext("2d");
@@ -718,6 +729,7 @@ function initTheater(
     unsubscribeReactions();
     room.close();
     stopPartyBar();
+    stopRecorderBar();
     video.removeEventListener("progress", onProgress);
     video.removeEventListener("ended", onEnded);
     window.clearTimeout(idleTimer);
@@ -727,6 +739,67 @@ function initTheater(
     video.pause();
     video.removeAttribute("src");
     video.load();
+  };
+}
+
+// ---------- the recorder bar ----------
+// Recording mode: how many cues so far, a button to copy them as code for
+// films.ts, and one to start over. Cues show as dots on the seek bar.
+function recorderBar(
+  recorder: Recorder,
+  video: HTMLVideoElement,
+  ticks: HTMLElement,
+): () => void {
+  const bar = document.querySelector<HTMLElement>("[data-recorder]");
+  if (!bar) return () => {};
+  bar.hidden = false;
+  const count = bar.querySelector<HTMLElement>("[data-recorder-count]")!;
+  const copy = bar.querySelector<HTMLElement>("[data-recorder-copy]")!;
+  const clear = bar.querySelector<HTMLElement>("[data-recorder-clear]")!;
+  const render = (cues: [number, string][]) => {
+    count.textContent = cues.length === 1 ? "1 cue" : `${cues.length} cues`;
+    const duration = video.duration;
+    ticks.replaceChildren(
+      ...(Number.isFinite(duration)
+        ? cues.map(([t, reaction]) => {
+            const dot = document.createElement("span");
+            dot.className = "tick";
+            dot.title = reaction;
+            dot.style.left = `${(t / duration) * 100}%`;
+            return dot;
+          })
+        : []),
+    );
+  };
+  const stop = recorder.subscribe(render);
+  const onMeta = () => render(recorder.list());
+  video.addEventListener("loadedmetadata", onMeta);
+  const onCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(recorder.toCode());
+      bar.dataset.copied = "true";
+      copy.textContent = "Copied";
+      window.setTimeout(() => {
+        delete bar.dataset.copied;
+        copy.textContent = "Copy cues";
+      }, 2000);
+    } catch {
+      // The clipboard refused: show the cues so they can be copied by hand.
+      window.prompt("Copy these cues:", recorder.toCode());
+    }
+  };
+  const onClear = () => {
+    if (recorder.list().length && confirm("Delete the cues for this film?")) {
+      recorder.clear();
+    }
+  };
+  copy.addEventListener("click", onCopy);
+  clear.addEventListener("click", onClear);
+  return () => {
+    stop();
+    video.removeEventListener("loadedmetadata", onMeta);
+    copy.removeEventListener("click", onCopy);
+    clear.removeEventListener("click", onClear);
   };
 }
 
@@ -892,4 +965,13 @@ const series = FILMS.find((f) => f.kind === "short")?.series;
 const shortsTitle = document.querySelector<HTMLElement>('[data-shelf-title="short"]');
 if (series && shortsTitle) shortsTitle.textContent = `Shorts: ${series}`;
 
-initTheater(document.querySelector<HTMLElement>("[data-theater]")!, film, party);
+// Recording mode, for writing a film's cues: solo only.
+const recorder =
+  params.has("record") && !party ? new Recorder(film.id) : undefined;
+
+initTheater(
+  document.querySelector<HTMLElement>("[data-theater]")!,
+  film,
+  party,
+  recorder,
+);
