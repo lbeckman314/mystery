@@ -55,15 +55,17 @@ one play/pause/seek state, and everyone's shape and reactions.
 - Any y-websocket-compatible server works, PartyKit's `y-partykit`
   included. Point the site at it with `VITE_PARTY_URL` (a `PARTY_URL`
   repository variable for the deploy). Without one, parties are hidden.
-- Locally, `npm run party` starts a stand-in server on `ws://localhost:1234`,
-  which `.env.development` points `npm run dev` at. Open the same party link
-  in two windows to try it.
+- `server/` is the party server: a y-websocket server with limits (room
+  names, allowed origins, rate limits, caps) that stores nothing. Locally,
+  `npm run party` runs it on `ws://localhost:1234`, which
+  `.env.development` points `npm run dev` at; open the same party link in
+  two windows to try it. `server/README.md` has the steps for hosting it.
 - Joining a film already playing waits for a click ("Join in"), since
   browsers won't play sound without one. Picking another film in a party
   takes everyone with you.
 
-For the real server, keep the shapes-only promise: don't log addresses or
-store awareness, and rate-limit awareness updates per connection.
+Whatever server you use, keep the shapes-only promise: don't log addresses
+or store awareness, and rate-limit updates per connection.
 
 ## Adding a film
 

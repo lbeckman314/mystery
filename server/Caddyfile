@@ -1,0 +1,9 @@
+# Caddy gets and renews the HTTPS certificate for $DOMAIN, and passes
+# WebSocket connections through to the party server.
+{$DOMAIN} {
+	reverse_proxy party:1234
+	log {
+		# Keep no access log: the server never records who connects.
+		output discard
+	}
+}

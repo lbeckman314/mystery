@@ -1,0 +1,24 @@
+# Run the party server with systemd, without Docker. Install with:
+#   sudo cp mystery-party.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now mystery-party
+# Then put Caddy (or another TLS proxy) in front of 127.0.0.1:1234.
+[Unit]
+Description=mystery watch-party server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=mystery
+WorkingDirectory=/opt/mystery/server
+Environment=HOST=127.0.0.1 PORT=1234
+Environment=ALLOWED_ORIGINS=https://liambeckman.com
+ExecStart=/usr/bin/node party.mjs
+Restart=on-failure
+# Nothing to write, nothing else to see.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

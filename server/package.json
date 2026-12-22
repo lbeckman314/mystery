@@ -1,0 +1,20 @@
+{
+  "name": "mystery-party-server",
+  "private": true,
+  "description": "The watch-party server for mystery: a y-websocket server with limits.",
+  "type": "module",
+  "main": "party.mjs",
+  "scripts": {
+    "start": "node party.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@y/websocket-server": "0.1.1",
+    "lib0": "^0.2.102",
+    "ws": "^8.18.0",
+    "y-protocols": "^1.0.6",
+    "yjs": "^13.6.27"
+  }
+}
