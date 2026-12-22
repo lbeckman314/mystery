@@ -27,6 +27,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          # The watch-party server, e.g. wss://mystery.<you>.partykit.dev/parties/main
+          # Set it under Settings → Secrets and variables → Actions → Variables.
+          # Left unset, the site builds without watch parties.
+          VITE_PARTY_URL: ${{ vars.PARTY_URL }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
