@@ -30,6 +30,27 @@
         <span class="brand-mark" data-brand></span>
         <span class="brand-word">mystery</span>
       </a>
+      <div class="party" data-party hidden>
+        <span class="party-dot" aria-hidden="true"></span>
+        <span class="party-label">
+          Watch party · <span data-party-count>Just you</span>
+          <span class="party-status" data-party-status aria-live="polite"></span>
+        </span>
+        <md-icon-button
+          data-party-share
+          aria-label="Copy the party link"
+          title="Copy the party link"
+        >
+          <md-icon>
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M11 17H7q-2.07 0-3.54-1.46T2 12t1.46-3.54T7 7h4v2H7q-1.25 0-2.12.88T4 12t.88 2.13T7 15h4zm-3-4v-2h8v2zm5 4v-2h4q1.25 0 2.13-.87T20 12t-.87-2.12T17 9h-4V7h4q2.08 0 3.54 1.46T22 12t-1.46 3.54T17 17z"
+              />
+            </svg>
+          </md-icon>
+        </md-icon-button>
+        <md-text-button data-party-leave>Leave</md-text-button>
+      </div>
       <md-icon-button href="#about" aria-label="About this film">
         <md-icon>
           <svg viewBox="0 0 24 24">
@@ -79,6 +100,9 @@
               <div class="lobby-links">
                 <md-filled-tonal-button data-next hidden>
                   <span data-next-label>Next short</span>
+                </md-filled-tonal-button>
+                <md-filled-tonal-button data-start-party hidden>
+                  Start a watch party
                 </md-filled-tonal-button>
                 <md-text-button href="#programme">Choose another film</md-text-button>
               </div>

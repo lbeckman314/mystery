@@ -41,6 +41,30 @@ Actions once: Settings → Pages → Source → GitHub Actions.
 - `src/audience.ts`: your shape, which is kept in this browser unless you
   ask for a new one every visit.
 
+## Watch parties
+
+"Start a watch party" in the lobby makes a room with an unguessable link
+(`?film=…&room=…`); anyone with the link joins. The party shares one film,
+one play/pause/seek state, and everyone's shape and reactions.
+
+- `src/party.ts` holds `PartySession` and `PartyRoom`, the shared versions
+  of the solo `LocalSession` and `LocalRoom`, over a Yjs document and a
+  y-websocket provider. The document holds only the film and the playback
+  reference point. Shapes and reactions travel in Yjs awareness, which is
+  never stored and vanishes when a guest leaves.
+- Any y-websocket-compatible server works, PartyKit's `y-partykit`
+  included. Point the site at it with `VITE_PARTY_URL` (a `PARTY_URL`
+  repository variable for the deploy). Without one, parties are hidden.
+- Locally, `npm run party` starts a stand-in server on `ws://localhost:1234`,
+  which `.env.development` points `npm run dev` at. Open the same party link
+  in two windows to try it.
+- Joining a film already playing waits for a click ("Join in"), since
+  browsers won't play sound without one. Picking another film in a party
+  takes everyone with you.
+
+For the real server, keep the shapes-only promise: don't log addresses or
+store awareness, and rate-limit awareness updates per connection.
+
 ## Adding a film
 
 Add an entry to `FILMS` in `src/films.ts`. For `src`, pick an Internet

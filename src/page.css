@@ -305,3 +305,65 @@ html[data-house="dim"] .programme {
   font-weight: 600;
   line-height: 1.25;
 }
+
+/* ---------- the party bar ---------- */
+.party {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 0 4px 0 14px;
+  border-radius: 999px;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.party[hidden] {
+  display: none;
+}
+.party md-icon-button {
+  --md-icon-button-icon-color: currentColor;
+  --md-icon-button-hover-icon-color: currentColor;
+}
+.party md-text-button {
+  --md-text-button-label-text-color: currentColor;
+  --md-text-button-hover-label-text-color: currentColor;
+}
+.party-dot {
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--poster-coral);
+  animation: live 2s ease-in-out infinite;
+}
+.party:not([data-status="connected"]) .party-dot {
+  background: var(--md-sys-color-outline);
+  animation: none;
+}
+.party-status:not(:empty)::before {
+  content: " · ";
+}
+.party[data-copied] [data-party-share] {
+  color: var(--md-sys-color-primary);
+}
+@keyframes live {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (max-width: 520px) {
+  .brand-word {
+    display: none;
+  }
+  .party {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .party-dot {
+    animation: none;
+  }
+}

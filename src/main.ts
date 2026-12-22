@@ -26,7 +26,14 @@ import {
   setFreshEachVisit,
 } from "./audience";
 import { FILMS, type Film } from "./films";
-import { LocalSession, attachVideo } from "./playback";
+import type { Party } from "./party";
+import { PARTY_URL, newRoomId, validRoomId } from "./party-link";
+import {
+  LocalSession,
+  attachVideo,
+  type PlaybackState,
+  type Session,
+} from "./playback";
 import {
   LocalRoom,
   REACTIONS,
@@ -57,7 +64,11 @@ const seatColours = (el: HTMLElement, colour: number) => {
   el.style.setProperty("--on-seat", `var(--on-seat-${colour})`);
 };
 
-function initTheater(root: HTMLElement, film: Film): () => void {
+function initTheater(
+  root: HTMLElement,
+  film: Film,
+  party?: Party,
+): () => void {
   const $ = <T extends Element>(selector: string) =>
     root.querySelector(selector) as T;
   const video = $<HTMLVideoElement>("video");
@@ -82,10 +93,20 @@ function initTheater(root: HTMLElement, film: Film): () => void {
 
   let showEffects = false;
 
-  const session = new LocalSession();
-  const detach = attachVideo(video, session, {
-    onBlocked: () => showStatus("Press play to start the film."),
-  });
+  // Solo, the film follows a session of its own. In a party it follows the
+  // party's, but only once you take your seat: browsers won't play sound
+  // before a click, so joining a film already playing has to wait for one.
+  const partySession = party ? new partyLib!.PartySession(party) : null;
+  const session: Session = partySession ?? new LocalSession();
+  let detach = () => {};
+  const follow = () => {
+    detach();
+    detach = attachVideo(video, session, {
+      onStall: party ? "catch-up" : "rebase",
+      onBlocked: () => showStatus("Press play to start the film."),
+    });
+  };
+  if (!party) follow();
 
   // ---------- loading indicator ----------
   // Material's expressive loading indicator: a shape that keeps morphing.
@@ -177,7 +198,23 @@ function initTheater(root: HTMLElement, film: Film): () => void {
   const nowShowing = seriesName ? `Now showing · ${seriesName}` : "Now showing";
   lobbyKicker.textContent = nowShowing;
   const startLabel = $<HTMLElement>("[data-start-label]");
+  if (party) {
+    lobbyKicker.textContent = seriesName ? `Watch party · ${seriesName}` : "Watch party";
+    startLabel.textContent = partySession?.started ? "Join in" : "Start the film";
+  }
   function start() {
+    if (partySession && root.dataset.state === "lobby") {
+      // Joining: start following the party, and start the film if nobody
+      // has yet.
+      follow();
+      root.dataset.state = "show";
+      setHouse(session.getState().playing ? "dim" : "half");
+      if (!partySession.started) {
+        session.dispatch({ type: "play", position: 0 });
+        runLeader();
+      }
+      return;
+    }
     if (root.dataset.state === "ended") {
       session.dispatch({ type: "seek", position: 0 });
       lobbyKicker.textContent = nowShowing;
@@ -214,7 +251,7 @@ function initTheater(root: HTMLElement, film: Film): () => void {
     });
   };
   const playButton = $<HTMLElement>('md-filled-icon-button[data-action="toggle"]');
-  const unsubscribe = session.subscribe((state) => {
+  const onState = (state: PlaybackState) => {
     const wasPlaying = root.dataset.playing === "true";
     root.dataset.playing = String(state.playing);
     playButton.setAttribute("aria-label", state.playing ? "Pause" : "Play");
@@ -226,7 +263,10 @@ function initTheater(root: HTMLElement, film: Film): () => void {
         pausedView.morphTo("cookie9", 700);
       }
     }
-  });
+  };
+  const unsubscribe = session.subscribe(onState);
+  // A party may already be playing: show its state from the start.
+  onState(session.getState());
 
   const onMeta = () => {
     seek.max = String(video.duration);
@@ -261,7 +301,10 @@ function initTheater(root: HTMLElement, film: Film): () => void {
   const next = series[series.indexOf(film) + 1];
   const nextButton = $<HTMLElement>("[data-next]");
   if (next) {
-    nextButton.setAttribute("href", `?film=${next.id}`);
+    nextButton.setAttribute("href", filmLink(next.id));
+    if (party) {
+      nextButton.addEventListener("click", () => party.map.set("film", next.id));
+    }
     $<HTMLElement>("[data-next-label]").textContent = `Next: ${next.title}`;
   }
   video.addEventListener("ended", onEnded);
@@ -318,10 +361,12 @@ function initTheater(root: HTMLElement, film: Film): () => void {
   });
 
   // ---------- the audience: shapes, and nothing else ----------
-  const room: Room = new LocalRoom(film, () => ({
-    t: video.currentTime,
-    playing: session.getState().playing && root.dataset.state === "show",
-  }));
+  const room: Room = party
+    ? new partyLib!.PartyRoom(party)
+    : new LocalRoom(film, () => ({
+        t: video.currentTime,
+        playing: session.getState().playing && root.dataset.state === "show",
+      }));
   type Seat = {
     guest: Guest;
     el: HTMLButtonElement;
@@ -505,6 +550,7 @@ function initTheater(root: HTMLElement, film: Film): () => void {
     room.setShape(nextYourShape(room.me.shape)),
   );
   const unsubscribeGuests = room.onGuests(renderSeats);
+  const stopPartyBar = party ? partyBar(party, room) : () => {};
 
   // ---------- old film effects ----------
   const grainCtx = grain.getContext("2d");
@@ -671,6 +717,7 @@ function initTheater(root: HTMLElement, film: Film): () => void {
     unsubscribeGuests();
     unsubscribeReactions();
     room.close();
+    stopPartyBar();
     video.removeEventListener("progress", onProgress);
     video.removeEventListener("ended", onEnded);
     window.clearTimeout(idleTimer);
@@ -680,6 +727,53 @@ function initTheater(root: HTMLElement, film: Film): () => void {
     video.pause();
     video.removeAttribute("src");
     video.load();
+  };
+}
+
+// ---------- the party bar ----------
+// In the app bar: who's here (as shapes, and a count), the link to share,
+// and a way out. Returns a function that stops it.
+function partyBar(party: Party, room: Room): () => void {
+  const bar = document.querySelector<HTMLElement>("[data-party]");
+  if (!bar) return () => {};
+  bar.hidden = false;
+  const count = bar.querySelector<HTMLElement>("[data-party-count]")!;
+  const status = bar.querySelector<HTMLElement>("[data-party-status]")!;
+  const share = bar.querySelector<HTMLElement>("[data-party-share]")!;
+  const stopGuests = room.onGuests((guests) => {
+    count.textContent = guests.length === 1 ? "Just you" : `${guests.length} here`;
+  });
+  const onStatus = ({ status: s }: { status: string }) => {
+    status.textContent = s === "connected" ? "" : "Reconnecting…";
+    bar.dataset.status = s;
+  };
+  party.provider.on("status", onStatus);
+  onStatus({ status: party.provider.wsconnected ? "connected" : "connecting" });
+  const onShare = async () => {
+    const url = location.href;
+    try {
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        await navigator.share({ title: document.title, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      share.setAttribute("aria-label", "Link copied");
+      share.title = "Link copied";
+      bar.dataset.copied = "true";
+      window.setTimeout(() => {
+        share.setAttribute("aria-label", "Copy the party link");
+        share.title = "Copy the party link";
+        delete bar.dataset.copied;
+      }, 2000);
+    } catch {
+      // Sharing was cancelled, or the clipboard refused: nothing to do.
+    }
+  };
+  share.addEventListener("click", onShare);
+  return () => {
+    stopGuests();
+    party.provider.off("status", onStatus);
+    share.removeEventListener("click", onShare);
   };
 }
 
@@ -693,9 +787,54 @@ if (brand) {
   link.addEventListener("mouseleave", () => view.morphTo("cookie9", 500));
 }
 
-// Pick the film from ?film=<id>, falling back to the first one.
-const filmId = new URLSearchParams(location.search).get("film");
+// Pick the film from ?film=<id>, falling back to the first one, and the
+// party from ?room=<id>, if there's a party server to hold one.
+const params = new URLSearchParams(location.search);
+const filmId = params.get("film");
 const film = FILMS.find((f) => f.id === filmId) ?? FILMS[0];
+const roomId = params.get("room");
+// Yjs and the rest of the party code load only for a party.
+const partyLib =
+  PARTY_URL && validRoomId(roomId) ? await import("./party") : undefined;
+const party =
+  partyLib && PARTY_URL && roomId ? new partyLib.Party(PARTY_URL, roomId) : undefined;
+
+/** A link to a film, in this party if we're in one. */
+const filmLink = (id: string) =>
+  party && roomId ? `?film=${id}&room=${roomId}` : `?film=${id}`;
+
+if (party) {
+  // The party decides the film. Wait (briefly) to hear which it is; if it
+  // hasn't picked one, this one it is.
+  await Promise.race([party.synced(), new Promise((r) => setTimeout(r, 4000))]);
+  const partyFilm = FILMS.find((f) => f.id === party.map.get("film"));
+  if (partyFilm && partyFilm !== film) {
+    location.replace(filmLink(partyFilm.id));
+    await new Promise(() => {}); // stop here while the page changes
+  }
+  if (!partyFilm) party.map.set("film", film.id);
+  // When anyone picks another film, everyone goes with them.
+  party.map.observe((event) => {
+    if (!event.keysChanged.has("film")) return;
+    const id = party.map.get("film");
+    if (typeof id === "string" && id !== film.id && FILMS.some((f) => f.id === id)) {
+      location.assign(filmLink(id));
+    }
+  });
+}
+
+// "Start a watch party" makes a new room for this film; "Leave" drops it.
+const startParty = document.querySelector<HTMLElement>("[data-start-party]");
+if (startParty) {
+  startParty.hidden = !PARTY_URL || !!party;
+  startParty.addEventListener("click", () => {
+    location.assign(`?film=${film.id}&room=${newRoomId()}`);
+  });
+}
+document
+  .querySelector<HTMLElement>("[data-party-leave]")
+  ?.setAttribute("href", `?film=${film.id}`);
+
 document.title = film.series
   ? `${film.series.split(",")[0]}: ${film.title} · mystery`
   : `${film.title} · mystery`;
@@ -730,7 +869,11 @@ FILMS.forEach((f, i) => {
   const li = document.createElement("li");
   const link = document.createElement("a");
   link.className = "ticket";
-  link.href = `?film=${f.id}`;
+  link.href = filmLink(f.id);
+  // In a party, picking a film picks it for everyone.
+  if (party) {
+    link.addEventListener("click", () => party.map.set("film", f.id));
+  }
   if (f === film) link.setAttribute("aria-current", "page");
   seatColours(link, (i % 6) + 1);
   const shape = TICKET_SHAPES[i % TICKET_SHAPES.length];
@@ -749,4 +892,4 @@ const series = FILMS.find((f) => f.kind === "short")?.series;
 const shortsTitle = document.querySelector<HTMLElement>('[data-shelf-title="short"]');
 if (series && shortsTitle) shortsTitle.textContent = `Shorts: ${series}`;
 
-initTheater(document.querySelector<HTMLElement>("[data-theater]")!, film);
+initTheater(document.querySelector<HTMLElement>("[data-theater]")!, film, party);
