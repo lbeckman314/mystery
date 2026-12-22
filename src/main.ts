@@ -197,7 +197,7 @@ function initTheater(
 
   const lobbyKicker = $<HTMLElement>("[data-lobby-kicker]");
   // Shorts say which series they're from: "Now showing · Superman".
-  const seriesName = film.series?.split(",")[0];
+  const seriesName = film.series?.name;
   const nowShowing = seriesName ? `Now showing · ${seriesName}` : "Now showing";
   lobbyKicker.textContent = nowShowing;
   const startLabel = $<HTMLElement>("[data-start-label]");
@@ -503,11 +503,45 @@ function initTheater(
     }).finished.then(() => el.remove(), () => el.remove());
   }
 
+  // When a crowd sends the same emoji at once, it piles up into one big
+  // counter ("😂 ×7") over the film, which grows while the streak lasts.
+  const combo = document.createElement("div");
+  combo.className = "combo";
+  combo.setAttribute("aria-hidden", "true");
+  const comboEmoji = document.createElement("span");
+  comboEmoji.className = "combo-emoji";
+  const comboCount = document.createElement("span");
+  comboCount.className = "combo-count";
+  combo.append(comboEmoji, comboCount);
+  floats.before(combo);
+  type Streak = { emoji: Reaction; senders: Set<string>; total: number; last: number };
+  let streak: Streak | null = null;
+  let comboTimer = 0;
+  function pileUp(id: string, reaction: Reaction) {
+    const now = performance.now();
+    if (!streak || streak.emoji !== reaction || now - streak.last > 1500) {
+      streak = { emoji: reaction, senders: new Set(), total: 0, last: now };
+    }
+    streak.senders.add(id);
+    streak.total += 1;
+    streak.last = now;
+    // A pile-up takes a crowd: at least four, from at least two guests.
+    if (streak.total < 4 || streak.senders.size < 2) return;
+    comboEmoji.textContent = reaction;
+    comboCount.textContent = `×${streak.total}`;
+    combo.classList.remove("bump");
+    void combo.offsetWidth; // restart the bump
+    combo.classList.add("show", "bump");
+    window.clearTimeout(comboTimer);
+    comboTimer = window.setTimeout(() => combo.classList.remove("show"), 1600);
+  }
+
   const unsubscribeReactions = room.onReaction((id, reaction) => {
     const seat = seats.get(id);
     if (!seat || muted.has(id) || document.hidden) return;
     float(seat, reaction);
     pop(seat);
+    pileUp(id, reaction);
   });
 
   // The reaction buttons. You get a handful at once, then one every
@@ -730,6 +764,7 @@ function initTheater(
     room.close();
     stopPartyBar();
     stopRecorderBar();
+    window.clearTimeout(comboTimer);
     video.removeEventListener("progress", onProgress);
     video.removeEventListener("ended", onEnded);
     window.clearTimeout(idleTimer);
@@ -909,7 +944,7 @@ document
   ?.setAttribute("href", `?film=${film.id}`);
 
 document.title = film.series
-  ? `${film.series.split(",")[0]}: ${film.title} · mystery`
+  ? `${film.series.name}: ${film.title} · mystery`
   : `${film.title} · mystery`;
 for (const el of document.querySelectorAll<HTMLElement>("[data-about]")) {
   const key = el.dataset.about as keyof Film;
@@ -963,7 +998,9 @@ FILMS.forEach((f, i) => {
 });
 const series = FILMS.find((f) => f.kind === "short")?.series;
 const shortsTitle = document.querySelector<HTMLElement>('[data-shelf-title="short"]');
-if (series && shortsTitle) shortsTitle.textContent = `Shorts: ${series}`;
+if (series && shortsTitle) {
+  shortsTitle.textContent = `Shorts: ${series.name}, by ${series.by}`;
+}
 
 // Recording mode, for writing a film's cues: solo only.
 const recorder =
