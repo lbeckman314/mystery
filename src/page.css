@@ -367,3 +367,9 @@ html[data-house="dim"] .programme {
     animation: none;
   }
 }
+.recorder {
+  background: color-mix(in srgb, var(--poster-coral) 22%, var(--md-sys-color-surface-container-high));
+}
+.recorder[data-copied] [data-recorder-copy] {
+  --md-text-button-label-text-color: var(--md-sys-color-primary);
+}

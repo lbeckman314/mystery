@@ -55,19 +55,23 @@ export class LocalRoom implements Room {
   private timers = new Set<number>();
   private interval: number;
   private last = -1;
+  private quiet: boolean;
 
   constructor(
     film: Film,
     /** Where the film is, so the demo guests react on cue. */
     clock: () => { t: number; playing: boolean },
+    /** Quiet guests never react (recording mode: only your cues count). */
+    { quiet = false }: { quiet?: boolean } = {},
   ) {
+    this.quiet = quiet;
     const shape = yourShape();
     this.me = { id: newId(), shape, colour: colourFor(shape), me: true };
     this.others = DEMO.map((g) => ({ ...g, id: newId(), me: false }));
     this.interval = window.setInterval(() => {
       const { t, playing } = clock();
       // Only moments passed in ordinary playback, not ones skipped by a seek.
-      if (playing && t > this.last && t - this.last < 1.5) {
+      if (!quiet && playing && t > this.last && t - this.last < 1.5) {
         for (const [at, reaction] of film.moments ?? []) {
           if (at > this.last && at <= t) this.burst(reaction);
         }
@@ -103,6 +107,7 @@ export class LocalRoom implements Room {
   react(reaction: Reaction) {
     this.emit(this.me.id, reaction);
     // Laughter is catching.
+    if (this.quiet) return;
     for (const guest of this.others) {
       if (Math.random() < 0.3) {
         this.later(300 + Math.random() * 900, () => this.emit(guest.id, reaction));

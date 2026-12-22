@@ -741,3 +741,19 @@
 .seat {
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Recording mode: each cue is a dot on the seek bar. */
+.seek-ticks {
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+.seek-ticks .tick {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--poster-coral);
+  transform: translate(-50%, -50%);
+}

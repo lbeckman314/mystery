@@ -74,6 +74,12 @@ derivatives some items have); `ffprobe <url>` will tell you. Give it a
 scripted `[seconds, emoji]` cues. Shorts with the same `series` play one
 after another.
 
+To write a film's cues, open it with `?record` (say
+`?film=robot-monster&record`) and react as you watch. The demo guests stay
+quiet, each reaction becomes a cue (marked on the seek bar, and kept in
+this browser), and "Copy cues" copies them as a `moments` entry to paste
+into the film in `src/films.ts`.
+
 ## Being a shape
 
 You get a random shape the first time you come; click your seat (or your
