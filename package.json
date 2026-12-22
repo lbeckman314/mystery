@@ -8,11 +8,10 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "theme": "esbuild scripts/theme.mjs --bundle --platform=node --format=esm --log-level=warning --outfile=node_modules/.cache/theme.mjs && node node_modules/.cache/theme.mjs",
-    "party": "HOST=localhost PORT=1234 y-websocket"
+    "party": "npm --prefix server install --no-audit --no-fund --silent && npm --prefix server start --silent"
   },
   "devDependencies": {
     "@material/material-color-utilities": "^0.4.0",
-    "@y/websocket-server": "0.1.1",
     "esbuild": "^0.28.2",
     "typescript": "^5.9.3",
     "vite": "^7.0.0"

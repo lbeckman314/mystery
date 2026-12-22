@@ -1,0 +1,33 @@
+# The party server behind Caddy (automatic HTTPS). On the server:
+#   DOMAIN=party.example.com ALLOWED_ORIGINS=https://liambeckman.com docker compose up -d --build
+services:
+  party:
+    build: .
+    restart: unless-stopped
+    environment:
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?set ALLOWED_ORIGINS, e.g. https://liambeckman.com}
+      MAX_PER_ROOM: ${MAX_PER_ROOM:-50}
+      ROOM_TTL_MINUTES: ${ROOM_TTL_MINUTES:-30}
+    logging:
+      driver: local
+      options:
+        max-size: 1m
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [party]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN, e.g. party.example.com}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
